@@ -8,6 +8,14 @@
 
 #import "PLVECPlayerContolView.h"
 #import "PLVECUtils.h"
+#import "PLVRoomDataManager.h"
+#import "PLVPlaybackSeekIcon.h"
+
+@interface PLVECPlayerContolView ()
+@property (nonatomic, strong) UIButton *seekBackwardButton;
+@property (nonatomic, strong) UIButton *seekForwardButton;
+@property (nonatomic, assign) NSTimeInterval renderedSeekStep;
+@end
 
 @implementation PLVECPlayerContolView
 
@@ -15,6 +23,15 @@
 {
     self = [super initWithFrame:frame];
     if (self) {
+        self.seekBackwardButton = [UIButton buttonWithType:UIButtonTypeCustom];
+        self.seekForwardButton = [UIButton buttonWithType:UIButtonTypeCustom];
+        for (UIButton *button in @[self.seekBackwardButton, self.seekForwardButton]) {
+            button.tintColor = UIColor.whiteColor;
+            button.imageView.contentMode = UIViewContentModeScaleAspectFit;
+            [button addTarget:self action:@selector(stepPlayback:) forControlEvents:UIControlEventTouchUpInside];
+            button.hidden = YES;
+            [self addSubview:button];
+        }
         self.playButton = [UIButton buttonWithType:UIButtonTypeCustom];
         [self.playButton setImage:[PLVECUtils imageForWatchResource:@"plv_player_play_btn"] forState:UIControlStateNormal];
         [self.playButton setImage:[PLVECUtils imageForWatchResource:@"plv_player_pause_btn"] forState:UIControlStateSelected];
@@ -50,6 +67,20 @@
 - (void)layoutSubviews {
     [super layoutSubviews];
     
+    PLVRoomData *room = [PLVRoomDataManager sharedManager].roomData;
+    BOOL show = room.playbackSeekButtonsEnabled && !self.seekControlsSuppressed;
+    self.seekBackwardButton.hidden = self.seekForwardButton.hidden = !show;
+    CGFloat seekCenterY = self.seekButtonsCenterY > 0 ? self.seekButtonsCenterY : 57;
+    self.seekBackwardButton.frame = CGRectMake(63, seekCenterY - 16, 32, 32);
+    self.seekForwardButton.frame = CGRectMake(105, seekCenterY - 16, 32, 32);
+    NSString *step = [NSString stringWithFormat:@"%.0f", room.playbackSeekStep];
+    if (self.renderedSeekStep != room.playbackSeekStep) {
+        self.renderedSeekStep = room.playbackSeekStep;
+        [self.seekBackwardButton setImage:PLVPlaybackSeekImage(NO, step, 32) forState:UIControlStateNormal];
+        [self.seekForwardButton setImage:PLVPlaybackSeekImage(YES, step, 32) forState:UIControlStateNormal];
+    }
+    self.seekBackwardButton.accessibilityLabel = [NSString stringWithFormat:@"后退%@秒", step];
+    self.seekForwardButton.accessibilityLabel = [NSString stringWithFormat:@"快进%@秒", step];
     CGFloat originY = 9;
     self.playButton.frame = CGRectMake(15, originY, 20, 20);
     
@@ -60,6 +91,11 @@
     self.totalTimeLabel.frame = CGRectMake(CGRectGetWidth(self.bounds)-totalTimeWidth, originY+4, totalTimeWidth, 12);
     
     self.progressSlider.frame  = CGRectMake(CGRectGetMaxX(self.currentTimeLabel.frame)+4, originY-10, CGRectGetMinX(self.totalTimeLabel.frame)-CGRectGetMaxX(self.currentTimeLabel.frame)-8, 40);
+}
+
+- (void)setSeekButtonsCenterY:(CGFloat)seekButtonsCenterY {
+    _seekButtonsCenterY = seekButtonsCenterY;
+    [self setNeedsLayout];
 }
 
 - (CGFloat)getLabelTextWidth:(UILabel *)label {
@@ -84,6 +120,20 @@
     if (!self.playButton.enabled) {
         UIImage *buttonImg = self.playButton.selected ? [PLVECUtils imageForWatchResource:@"plv_player_pause_btn"] : [PLVECUtils imageForWatchResource:@"plv_player_play_btn"];
         [self.playButton setImage:buttonImg forState:UIControlStateNormal];
+    }
+}
+
+- (void)setSeekControlsSuppressed:(BOOL)seekControlsSuppressed {
+    _seekControlsSuppressed = seekControlsSuppressed;
+    [self setNeedsLayout];
+}
+
+- (void)stepPlayback:(UIButton *)sender {
+    if (self.seekControlsSuppressed || ![PLVRoomDataManager sharedManager].roomData.playbackSeekButtonsEnabled) {
+        return;
+    }
+    if ([self.delegate respondsToSelector:@selector(playerContolView:stepForward:)]) {
+        [self.delegate playerContolView:self stepForward:sender == self.seekForwardButton];
     }
 }
 

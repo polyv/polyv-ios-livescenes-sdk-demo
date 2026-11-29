@@ -130,3 +130,6 @@
 "plvls_chatroom_remind_tag" = "plvls_chatroom_remind_tag_en";
 
 
+"授予画笔" = "그리기 권한 부여";
+"收回画笔" = "그리기 권한 회수";
+"画笔权限操作失败" = "그리기 권한을 변경하지 못했습니다";

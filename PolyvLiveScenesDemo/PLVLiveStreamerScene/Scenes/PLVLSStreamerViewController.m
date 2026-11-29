@@ -39,6 +39,7 @@
 #import "PLVVirtualBackgroudSheet.h"
 #import "PLVCheckVoiceWarningView.h"
 #import "PLVLiveToast.h"
+#import "PLVPopupMenu.h"
 
 // 模块
 #import "PLVRoomLoginClient.h"
@@ -101,6 +102,9 @@ PLVLSChatroomViewModelProtocol
 @property (nonatomic, strong) PLVLSChannelInfoSheet *channelInfoSheet;
 @property (nonatomic, strong) PLVLSResolutionSheet *settingSheet;
 @property (nonatomic, strong) PLVLSMemberSheet *memberSheet;
+@property (nonatomic, weak) PLVPopupMenu *audienceBrushMenu;
+@property (nonatomic, weak) PLVLinkMicOnlineUser *audienceBrushMenuUser;
+@property (nonatomic, assign) BOOL audienceBrushMenuGrantsAuth;
 @property (nonatomic, strong) PLVLSBannedUserSheet *bannedUserSheet;
 @property (nonatomic, strong) PLVLSCountDownView *coutBackView; // 开始上课时的倒数蒙层
 @property (nonatomic, strong) PLVLSBeautySheet *beautySheet; // 美颜设置弹层
@@ -438,6 +442,7 @@ PLVLSChatroomViewModelProtocol
         _memberSheet.delegate = self;
         __weak typeof(self) weakSelf = self;
         [_memberSheet setSideSheetDismissBlock:^{
+            [weakSelf dismissAudienceBrushMenu];
             [weakSelf.statusAreaView changeMemberButtonSelectedState:NO];
         }];
     }
@@ -879,6 +884,7 @@ PLVLSChatroomViewModelProtocol
 }
 
 - (void)finishClass {
+    [self dismissAudienceBrushMenu];
     if (@available(iOS 11.0, *)) {
         if (self.localUserScreenShareOpen) {
             [self.streamerPresenter openLocalUserScreenShare:NO];
@@ -1198,6 +1204,97 @@ PLVLSChatroomViewModelProtocol
 
 #pragma mark - PLVLSMemberSheetDelegate
 
+- (void)memberSheet:(PLVLSMemberSheet *)memberSheet
+ didTapBrushMenuForUser:(PLVChatUser *)user
+             sourceView:(UIView *)sourceView {
+    PLVLinkMicOnlineUser *onlineUser = user.onlineUser;
+    if (self.presentedViewController || !self.streamerPresenter.classStarted ||
+        self.viewerType != PLVRoomUserTypeTeacher || !onlineUser.canReceiveAudienceBrushAuth) {
+        return;
+    }
+
+    if (self.audienceBrushMenu) {
+        BOOL sameUser = (self.audienceBrushMenuUser == onlineUser);
+        [self dismissAudienceBrushMenu];
+        if (sameUser) {
+            return;
+        }
+    }
+
+    BOOL grant = !onlineUser.currentBrushAuth;
+    NSString *title = grant ? PLVLocalizedString(@"授予画笔") : PLVLocalizedString(@"收回画笔");
+    __weak typeof(self) weakSelf = self;
+    NSMutableArray<PLVPopupMenuItem *> *menuItems = [NSMutableArray array];
+    [menuItems addObject:[PLVPopupMenuItem itemWithTitle:title
+                                                   image:[self audienceBrushMenuIcon]
+                                               sortOrder:0
+                                                 handler:^{
+        __strong typeof(weakSelf) strongSelf = weakSelf;
+        if (!strongSelf || strongSelf.audienceBrushMenuUser != onlineUser) {
+            return;
+        }
+        strongSelf.audienceBrushMenu = nil;
+        strongSelf.audienceBrushMenuUser = nil;
+        [strongSelf.streamerPresenter setAudienceBrushAuth:grant onlineUser:onlineUser emitCompleteBlock:^(BOOL emitted) {
+            __strong typeof(weakSelf) innerSelf = weakSelf;
+            if (!emitted && innerSelf.viewIfLoaded.window) {
+                [PLVLSUtils showToastWithMessage:PLVLocalizedString(@"画笔权限操作失败") inView:innerSelf.view];
+            }
+        }];
+    }]];
+    PLVPopupMenu *menu = [PLVPopupMenu menuWithItems:menuItems];
+    menu.dismissHandler = ^{
+        __strong typeof(weakSelf) strongSelf = weakSelf;
+        if (strongSelf && strongSelf.audienceBrushMenuUser == onlineUser) {
+            strongSelf.audienceBrushMenu = nil;
+            strongSelf.audienceBrushMenuUser = nil;
+        }
+    };
+    self.audienceBrushMenu = menu;
+    self.audienceBrushMenuUser = onlineUser;
+    self.audienceBrushMenuGrantsAuth = grant;
+    [menu showInView:self.view sourceView:sourceView];
+}
+
+- (UIImage *)audienceBrushMenuIcon {
+    static UIImage *icon = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        CGSize size = CGSizeMake(18.0, 18.0);
+        UIGraphicsBeginImageContextWithOptions(size, NO, 0);
+        CGContextRef ctx = UIGraphicsGetCurrentContext();
+        if (ctx) {
+            CGFloat scale = size.width / 24.0;
+            CGContextScaleCTM(ctx, scale, scale);
+
+            UIBezierPath *path = [UIBezierPath bezierPath];
+            [path moveToPoint:CGPointMake(4.0, 16.0)];
+            [path addLineToPoint:CGPointMake(3.0, 21.0)];
+            [path addLineToPoint:CGPointMake(8.0, 20.0)];
+            [path addLineToPoint:CGPointMake(21.0, 7.0)];
+            [path addLineToPoint:CGPointMake(17.0, 3.0)];
+            [path closePath];
+            [path moveToPoint:CGPointMake(14.0, 6.0)];
+            [path addLineToPoint:CGPointMake(18.0, 10.0)];
+
+            path.lineWidth = 1.8;
+            path.lineJoinStyle = kCGLineJoinRound;
+            [[PLVColorUtil colorFromHexString:@"#F0F1F5"] setStroke];
+            [path stroke];
+        }
+        icon = UIGraphicsGetImageFromCurrentImageContext();
+        UIGraphicsEndImageContext();
+    });
+    return icon;
+}
+
+- (void)dismissAudienceBrushMenu {
+    PLVPopupMenu *menu = self.audienceBrushMenu;
+    self.audienceBrushMenu = nil;
+    self.audienceBrushMenuUser = nil;
+    [menu dismiss];
+}
+
 - (void)didTapCloseAllUserLinkMicInMemberSheet:(PLVLSMemberSheet *)memberSheet
                                    changeBlock:(void(^ _Nullable)(BOOL needChange))changeBlock {
     if (!self.streamerPresenter.pushStreamStarted) {
@@ -1491,6 +1588,15 @@ PLVLSChatroomViewModelProtocol
 
 #pragma mark - PLVStreamerPresenterDelegate
 
+- (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter
+ audienceBrushAuthDidChange:(PLVLinkMicOnlineUser *)onlineUser {
+    if (self.audienceBrushMenuUser == onlineUser &&
+        onlineUser.currentBrushAuth == self.audienceBrushMenuGrantsAuth) {
+        [self dismissAudienceBrushMenu];
+    }
+    [_memberSheet refreshBrushMenuForOnlineUser:onlineUser];
+}
+
 /// ‘房间加入状态’ 发生改变
 - (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter currentRtcRoomJoinStatus:(PLVStreamerPresenterRoomJoinStatus)currentRtcRoomJoinStatus inRTCRoomChanged:(BOOL)inRTCRoomChanged inRTCRoom:(BOOL)inRTCRoom{
     if (inRTCRoomChanged) {
@@ -1592,6 +1698,10 @@ PLVLSChatroomViewModelProtocol
 
 /// ’RTC房间在线用户数组‘ 发生改变
 - (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter linkMicOnlineUserListRefresh:(NSArray <PLVLinkMicOnlineUser *>*)onlineUserArray{
+    PLVLinkMicOnlineUser *menuUser = self.audienceBrushMenuUser;
+    if (menuUser && ![onlineUserArray containsObject:menuUser]) {
+        [self dismissAudienceBrushMenu];
+    }
     [self.linkMicAreaView reloadLinkMicUserWindows];
     [self.memberPresenter refreshUserListWithLinkMicOnlineUserArray:onlineUserArray];
     self.memberSheet.removeAllAudiencesButtonEnable = [PLVFdUtil checkArrayUseable:onlineUserArray] && onlineUserArray.count > 1;
@@ -1686,6 +1796,8 @@ PLVLSChatroomViewModelProtocol
     if (classStarted) {
         [self startClass:startClassInfoDict];
         self.showMicTipsTimeInterval = 0;
+    } else {
+        [self dismissAudienceBrushMenu];
     }
 }
 

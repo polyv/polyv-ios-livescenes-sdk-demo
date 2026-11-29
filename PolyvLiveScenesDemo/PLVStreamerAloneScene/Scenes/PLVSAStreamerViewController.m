@@ -174,6 +174,8 @@ UIDocumentPickerDelegate
 - (instancetype)init {
     self = [super init];
     if (self) {
+        // UIKit 在加载预览页之前就可能查询新房间的展示方向。
+        [[PLVSAUtils sharedUtils] setupDeviceOrientation:UIDeviceOrientationPortrait];
         // 设置对语言场景
         [[PLVMultiLanguageManager sharedManager] setupLocalizedLiveScene:PLVMultiLanguageLiveSceneSA channelId:self.channelId language:nil];
         
@@ -524,6 +526,10 @@ UIDocumentPickerDelegate
 
 - (PLVBLinkMicStreamScale)streamScale {
     return [PLVRoomDataManager sharedManager].roomData.streamScale;
+}
+
+- (PLVBLinkMicStreamScale)streamScaleForCurrentOrientation {
+    return UIDeviceOrientationIsLandscape([PLVSAUtils sharedUtils].deviceOrientation) ? self.streamScale : PLVBLinkMicStreamScale9_16;
 }
 
 #pragma mark Initialize
@@ -1600,8 +1606,7 @@ localUserCameraShouldShowChanged:(BOOL)currentCameraShouldShow {
 
 - (void)startLiveWithResolutionType:(PLVResolutionType)type {
     PLVBLinkMicStreamQuality streamQuality = [PLVRoomData streamQualityWithResolutionType:type];
-    PLVBLinkMicStreamScale currentStreamScale =[PLVSAUtils sharedUtils].isLandscape ? self.streamScale : PLVBLinkMicStreamScale9_16;
-    [self.streamerPresenter setupStreamScale:currentStreamScale];
+    [self.streamerPresenter setupStreamScale:[self streamScaleForCurrentOrientation]];
     if ([PLVFdUtil checkStringUseable:self.settingView.defaultQualityLevel]) {
         [self.streamerPresenter setupStreamQualityLevel:self.streamerPresenter.streamQualityLevel];
     } else {
@@ -1643,15 +1648,11 @@ localUserCameraShouldShowChanged:(BOOL)currentCameraShouldShow {
 
 - (void)streamerSettingViewDidChangeDeviceOrientation:(PLVSAStreamerSettingView *)streamerSettingView {
     [self.beautySheet deviceOrientationDidChange];
-    BOOL isLandscape = ([PLVSAUtils sharedUtils].deviceOrientation != UIDeviceOrientationPortrait);
-    PLVBLinkMicStreamScale currentStreamScale = isLandscape ? self.streamScale : PLVBLinkMicStreamScale9_16;
-    [self.streamerPresenter setupStreamScale:currentStreamScale];
+    [self.streamerPresenter setupStreamScale:[self streamScaleForCurrentOrientation]];
 }
 
 - (void)streamerSettingViewStreamScaleButtonClickWithStreamScale:(PLVBLinkMicStreamScale)streamScale {
-    if ([PLVSAUtils sharedUtils].isLandscape) {
-        [self saveChannelStreamScaleInfo];
-    }
+    [self saveChannelStreamScaleInfo];
     [self.streamerPresenter setupStreamScale:streamScale];
 }
 

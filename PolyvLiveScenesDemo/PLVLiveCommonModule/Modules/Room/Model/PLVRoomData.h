@@ -74,6 +74,10 @@ typedef NS_ENUM(NSInteger, PLVMixLayoutBackgroundColor) {
 @property (nonatomic, assign) BOOL isOnlyAudio;
 /// 嘉宾是否有移交主讲的权限 【适用于手机开播场景】
 @property (nonatomic, assign) BOOL guestTranAuthEnabled;
+/// 快进快退步长（秒），默认15；仅接受5–60整数，非法值回落15。进入观看页前配置。
+@property (nonatomic, assign) NSTimeInterval playbackSeekStep;
+/// 是否显示回放快进快退按钮，由频道接口开关控制，独立于进度条的显示和禁止拖动配置。
+@property (nonatomic, readonly) BOOL playbackSeekButtonsEnabled;
 /// 当前直播间的频道信息
 @property (nonatomic, strong) PLVChannelInfoModel *channelInfo;
 /// 当前播放器的频道信息 (因播放器具备‘独立运作’的特性，因此 [playerChannelInfo] 与 [channelInfo] 可能对应的频道号不一致)

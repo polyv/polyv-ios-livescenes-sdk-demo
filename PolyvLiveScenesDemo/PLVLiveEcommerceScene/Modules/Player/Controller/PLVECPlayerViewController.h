@@ -214,6 +214,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// seek进度
 - (void)seek:(NSTimeInterval)time;
+- (void)stepPlaybackForward:(BOOL)forward;
 
 /// 切换速率
 - (void)speedRate:(NSTimeInterval)speed;

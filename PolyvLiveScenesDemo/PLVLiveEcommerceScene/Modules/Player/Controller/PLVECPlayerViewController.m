@@ -824,6 +824,10 @@ PLVPlayerPresenterDelegate
 
 #pragma mark 回放方法
 
+- (void)stepPlaybackForward:(BOOL)forward {
+    [self.playerPresenter stepLivePlaybackForward:forward];
+}
+
 - (void)seek:(NSTimeInterval)time {
     [self.playerPresenter seekLivePlaybackToTime:time];
 }
@@ -931,7 +935,7 @@ PLVPlayerPresenterDelegate
         [self.delegate updateDowloadProgress:downloadProgress
                               playedProgress:playedProgress
                                     duration:playerPresenter.duration
-                 currentPlaybackTimeInterval:playerPresenter.currentPlaybackTime
+                 currentPlaybackTimeInterval:playerPresenter.playbackDisplayTime
                          currentPlaybackTime:playedTimeString
                                 durationTime:durationTimeString];
     }

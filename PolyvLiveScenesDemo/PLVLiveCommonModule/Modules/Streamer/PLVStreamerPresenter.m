@@ -27,6 +27,7 @@ PLVChannelClassManagerDelegate
 @property (nonatomic, assign) BOOL inRTCRoom;
 @property (nonatomic, assign) BOOL inProgress;
 @property (nonatomic, assign) BOOL classStarted;
+@property (nonatomic, assign) long long lastAudienceBrushRequestTime;
 @property (nonatomic, assign) int originalIdleTimerDisabled; // 0 表示未记录；负值小于0 对应NO状态；正值大于0 对应YES状态；
 @property (nonatomic, assign) BOOL micCameraGranted;
 @property (nonatomic, assign) BOOL localVideoPreviewSameAsRemoteWatch;
@@ -556,6 +557,33 @@ PLVChannelClassManagerDelegate
 /// 开启或关闭 某位远端用户的 摄像头
 - (void)muteRemoteUserCamera:(PLVLinkMicOnlineUser *)onlineUser muteCamera:(BOOL)muteCamera emitCompleteBlock:(nullable void (^)(BOOL emitSuccess))emitCompleteBlock{
     [self.rtcStreamerManager muteRemoteUserCamera:onlineUser.originalUserDict muteCamera:muteCamera emitCompleteBlock:emitCompleteBlock];
+}
+
+- (void)setAudienceBrushAuth:(BOOL)auth
+                 onlineUser:(PLVLinkMicOnlineUser *)onlineUser
+          emitCompleteBlock:(void (^)(BOOL emitSuccess))emitCompleteBlock {
+    [self findLinkMicOnlineUserWithLinkMicUserId:onlineUser.linkMicUserId completionBlock:^(PLVLinkMicOnlineUser *currentUser) {
+        BOOL canManage = self.classStarted &&
+            self.viewerType == PLVRoomUserTypeTeacher &&
+            [PLVRoomDataManager sharedManager].roomData.channelType == PLVChannelTypePPT;
+        if (!canManage || currentUser != onlineUser || !currentUser.canReceiveAudienceBrushAuth ||
+            currentUser.currentBrushAuth == auth) {
+            return;
+        }
+
+        long long now = [PLVFdUtil curTimeInterval];
+        long long elapsed = now - self.lastAudienceBrushRequestTime;
+        if (elapsed >= 0 && elapsed < 1000) {
+            return;
+        }
+        self.lastAudienceBrushRequestTime = now;
+
+        NSString *targetUserId = currentUser.userId.length > 0 ? currentUser.userId : currentUser.linkMicUserId;
+        BOOL emitted = [[PLVSocketManager sharedManager] emitPermissionMessageWithUserId:targetUserId
+                                                                                   type:PLVSocketPermissionTypePaint
+                                                                                 status:auth];
+        plv_dispatch_main_async_safe(^{ emitCompleteBlock(emitted); });
+    }];
 }
 
 /// 挂断某位远端用户的连麦
@@ -1886,6 +1914,15 @@ PLVChannelClassManagerDelegate
         [onlineUser addCurrentFirstSiteChangedBlock:^(PLVLinkMicOnlineUser * _Nonnull onlineUser) {
             [weakSelf callbackForLinkMicUser:onlineUser authFirstSite:onlineUser.currentFirstSite];
         } blockKey:self];
+        if (onlineUser.canReceiveAudienceBrushAuth) {
+            onlineUser.brushAuthChangedBlock = ^(PLVLinkMicOnlineUser *changedUser) {
+                __strong typeof(weakSelf) self = weakSelf;
+                if ([self.delegate respondsToSelector:@selector(plvStreamerPresenter:audienceBrushAuthDidChange:)]) {
+                    [self.delegate plvStreamerPresenter:self audienceBrushAuthDidChange:changedUser];
+                }
+            };
+        }
+
         // 若是未上麦嘉宾，则不作添加
         if (onlineUser.userType == PLVSocketUserTypeGuest &&
             !onlineUser.currentStatusVoice) {
@@ -2159,7 +2196,26 @@ PLVChannelClassManagerDelegate
     NSString * userId = jsonDict[@"userId"];
     NSString * status = [NSString stringWithFormat:@"%@",jsonDict[@"status"]];
     BOOL localUser = [userId isEqualToString:self.linkMicUserId];
-    
+
+    if ([type isEqualToString:@"paint"]) {
+        BOOL grant = [status isEqualToString:@"1"];
+        BOOL revoke = [status isEqualToString:@"0"];
+        if (![PLVFdUtil checkStringUseable:userId] || (!grant && !revoke) ||
+            (grant && !self.classStarted)) {
+            return;
+        }
+        [self findLinkMicOnlineUserWithJudgeBlock:^BOOL(PLVLinkMicOnlineUser *user) {
+            return user.canReceiveAudienceBrushAuth &&
+                ([user.userId isEqualToString:userId] || [user.linkMicUserId isEqualToString:userId]);
+        } completionBlock:^(PLVLinkMicOnlineUser *user) {
+            // 下课后仍可应用收权，忽略晚到的授权。
+            if (!grant || self.classStarted) {
+                [user updateUserCurrentBrushAuth:grant];
+            }
+        }];
+        return;
+    }
+
     if (!self.classStarted) {
         if ([PLVFdUtil checkStringUseable:userId] &&
             [type isEqualToString:@"speaker"] &&

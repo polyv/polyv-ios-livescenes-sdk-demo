@@ -11,7 +11,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class PLVChatUser, PLVLSMemberSheet;
+@class PLVChatUser, PLVLSMemberSheet, PLVLinkMicOnlineUser;
 
 @protocol PLVLSMemberSheetDelegate <NSObject>
 
@@ -45,6 +45,11 @@ NS_ASSUME_NONNULL_BEGIN
 /// 邀请某个用户加入连麦
 /// @param user 邀请用户的数据
 - (void)inviteUserJoinLinkMicInMemberSheet:(PLVLSMemberSheet *)memberSheet chatUser:(PLVChatUser *)user;
+
+/// 打开指定连麦学员的画笔权限菜单。
+- (void)memberSheet:(PLVLSMemberSheet *)memberSheet
+ didTapBrushMenuForUser:(PLVChatUser *)user
+             sourceView:(UIView *)sourceView;
 
 /// 拨号入会列表已更新
 - (void)sipUserListDidChangedInMemberSheet:(PLVLSMemberSheet *)memberSheet;
@@ -83,6 +88,9 @@ NS_ASSUME_NONNULL_BEGIN
 /// @param userCount 在线成员总数
 /// @param onlineCount 连麦人数
 - (void)updateUserList:(NSArray <PLVChatUser *> *)userList userCount:(NSInteger)userCount onlineCount:(NSInteger)onlineCount;
+
+/// 刷新画笔图标，保留当前搜索和滚动位置。
+- (void)refreshBrushMenuForOnlineUser:(PLVLinkMicOnlineUser *)onlineUser;
 
 /// 更新本地用户主讲权限
 /// @param auth 本地用户是否授权主讲

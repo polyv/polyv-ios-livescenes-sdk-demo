@@ -35,6 +35,7 @@ static int kLinkMicBtnTouchInterval = 300; // 连麦按钮防止连续点击间�
 @property (nonatomic, strong) UIButton *linkmicButton;
 @property (nonatomic, strong) UIButton *authSpeakerButton;
 @property (nonatomic, strong) UIButton *authFirstSiteButton;
+@property (nonatomic, strong) UIButton *brushMenuButton;
 @property (nonatomic, strong) UIView *seperatorLine;
 @property (nonatomic, strong) UIView *leftDragingView;  // 触发左滑view
 @property (nonatomic, strong) UIImageView *handUpImageView;
@@ -87,6 +88,7 @@ static int kLinkMicBtnTouchInterval = 300; // 连麦按钮防止连续点击间�
         }
         [self.gestureView addSubview:self.authSpeakerButton];
         [self.gestureView addSubview:self.authFirstSiteButton];
+        [self.gestureView addSubview:self.brushMenuButton];
         [self.gestureView addSubview:self.linkmicButton];
         [self.gestureView addSubview:self.handUpImageView];
 
@@ -165,6 +167,13 @@ static int kLinkMicBtnTouchInterval = 300; // 连麦按钮防止连续点击间�
             rightOriginX = CGRectGetMinX(self.cameraButton.frame) - 44;
         }
         self.microPhoneButton.frame = CGRectMake(rightOriginX, 2, 44, 44);
+    }
+    if (!self.brushMenuButton.hidden) {
+        CGFloat brushX = rightOriginX - 44;
+        self.brushMenuButton.frame = CGRectMake(brushX, 2, 44, 44);
+        CGRect nameFrame = self.nickNameLabel.frame;
+        nameFrame.size.width = MAX(0, MIN(nameFrame.size.width, brushX - originX - 4));
+        self.nickNameLabel.frame = nameFrame;
     }
     self.seperatorLine.frame = CGRectMake(0, self.bounds.size.height - 1, self.bounds.size.width, 1);
 }
@@ -311,6 +320,47 @@ static int kLinkMicBtnTouchInterval = 300; // 连麦按钮防止连续点击间�
         _authSpeakerButton.hidden = YES;
     }
     return _authSpeakerButton;
+}
+
+- (UIButton *)brushMenuButton {
+    if (!_brushMenuButton) {
+        _brushMenuButton = [UIButton buttonWithType:UIButtonTypeCustom];
+        [_brushMenuButton setImage:[self brushMenuIconWithSelected:NO] forState:UIControlStateNormal];
+        [_brushMenuButton setImage:[self brushMenuIconWithSelected:YES] forState:UIControlStateSelected];
+        _brushMenuButton.accessibilityLabel = PLVLocalizedString(@"更多");
+        [_brushMenuButton addTarget:self action:@selector(brushMenuButtonAction) forControlEvents:UIControlEventTouchUpInside];
+        _brushMenuButton.hidden = YES;
+    }
+    return _brushMenuButton;
+}
+
+- (UIImage *)brushMenuIconWithSelected:(BOOL)selected {
+    static UIImage *normalIcon = nil;
+    static UIImage *selectedIcon = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        UIImage *(^drawIcon)(UIColor *dotColor) = ^UIImage *(UIColor *dotColor) {
+            CGSize size = CGSizeMake(28.0, 28.0);
+            UIGraphicsBeginImageContextWithOptions(size, NO, 0);
+            UIBezierPath *bgPath = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(0, 0, size.width, size.height)];
+            [[PLVColorUtil colorFromHexString:@"#2B303B"] setFill];
+            [bgPath fill];
+
+            [dotColor setFill];
+            CGFloat centers[3] = {8.0, 14.0, 20.0};
+            CGFloat radius = 1.2;
+            for (int i = 0; i < 3; i++) {
+                CGRect dotRect = CGRectMake(centers[i] - radius, 14.0 - radius, radius * 2.0, radius * 2.0);
+                [[UIBezierPath bezierPathWithOvalInRect:dotRect] fill];
+            }
+            UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
+            UIGraphicsEndImageContext();
+            return image;
+        };
+        normalIcon = drawIcon([PLVColorUtil colorFromHexString:@"#F0F1F5"]);
+        selectedIcon = drawIcon(PLV_UIColorFromRGB(@"#3399FF"));
+    });
+    return selected ? selectedIcon : normalIcon;
 }
 
 - (UIButton *)authFirstSiteButton{
@@ -462,6 +512,13 @@ static int kLinkMicBtnTouchInterval = 300; // 连麦按钮防止连续点击间�
         [self notifyListenerlinkMicButtonAction];
     }
     self.linkMicBtnLastTimeInterval = curTimeInterval;
+}
+
+- (void)brushMenuButtonAction {
+    if (!self.brushMenuButton.hidden) {
+        UIView *anchorView = self.brushMenuButton.imageView ?: self.brushMenuButton;
+        [self.delegate memberCell:self didTapBrushMenuForUser:self.user sourceView:anchorView];
+    }
 }
 
 - (void)authSpeakerButtonAction {
@@ -694,7 +751,20 @@ static int kLinkMicBtnTouchInterval = 300; // 连麦按钮防止连续点击间�
     self.cameraSwitchButton.alpha = localScreenSharing ? 0.4 : 1.0;
 }
 
+- (void)refreshBrushMenuForOnlineUser:(PLVLinkMicOnlineUser * _Nullable)onlineUser {
+    if (self.user.onlineUser != onlineUser) {
+        return;
+    }
+
+    BOOL isTeacher = [PLVRoomDataManager sharedManager].roomData.roomUser.viewerType == PLVRoomUserTypeTeacher;
+    self.brushMenuButton.hidden = !(isTeacher && self.startClass && onlineUser.canReceiveAudienceBrushAuth);
+    self.brushMenuButton.selected = onlineUser.currentBrushAuth;
+    self.brushMenuButton.accessibilityValue = onlineUser.currentBrushAuth ? PLVLocalizedString(@"收回画笔") : PLVLocalizedString(@"授予画笔");
+    [self setNeedsLayout];
+}
+
 - (void)refreshAuthControlButtonsState {
+    [self refreshBrushMenuForOnlineUser:self.user.onlineUser];
     self.authSpeakerButton.hidden = YES;
     self.authFirstSiteButton.hidden = YES;
     if (self.user.onlineUser) {

@@ -30,11 +30,13 @@ NSString *const PLVPhotoBrowserDidShowImageOnScreenNotification = @"PLVPhotoBrow
 @implementation PLVPhotoBrowser
 
 - (void)scaleImageViewToFullScreen:(UIImageView *)imageView {
-    self.image = imageView.image;
-    if (!self.image) {
+    UIWindow *window = imageView.window;
+    UIImage *image = imageView.image;
+    if (!window || !image) {
         return;
     }
-    UIWindow *window = [UIApplication sharedApplication].keyWindow;
+
+    self.image = image;
     self.scale = 1.0;
     self.windowWidth =  CGRectGetWidth(window.bounds);
     self.windowHeight =  CGRectGetHeight(window.bounds);
@@ -54,12 +56,12 @@ NSString *const PLVPhotoBrowserDidShowImageOnScreenNotification = @"PLVPhotoBrow
     } else {
         largeImageView = [[UIImageView alloc] initWithFrame:self.originFrame];
     }
-    [largeImageView setImage:imageView.image];
+    [largeImageView setImage:image];
     [largeImageView setTag:10];
     [self.backgroundView addSubview:largeImageView];
 
     BOOL landscape = SCREEN_WIDTH > SCREEN_HEIGHT;
-    CGSize imageSize = imageView.image.size;
+    CGSize imageSize = image.size;
     CGFloat newWidth = landscape ? self.windowHeight * imageSize.width / imageSize.height : self.windowWidth;
     CGFloat newHeight = landscape ? self.windowHeight : self.windowWidth * imageSize.height / imageSize.width;
     [UIView animateWithDuration:0.3 animations:^{

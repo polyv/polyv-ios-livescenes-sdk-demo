@@ -15,10 +15,6 @@
  SCENE = 4: 多场景-互动学堂
  */
 
-#if SCENE == 1
-#import "PLVEnteranceViewController.h"
-#endif
-
 #if SCENE == 2
 #import "PLVLiveStreamerLoginViewController.h"
 #import <PLVFoundationSDK/PLVFoundationSDK.h>
@@ -46,11 +42,6 @@
 //    [PLVLiveVideoConfig sharedInstance].enableHttpDNS = NO;
     // 如需启用IPV6，解开注释，启用IPV6之后，将自动选择IP，取消HttpDNS
 //    [PLVLiveVideoConfig sharedInstance].enableIPV6 = YES;
-
-    PLVEnteranceViewController *vctrl = [[PLVEnteranceViewController alloc] init];
-    self.window = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
-    self.window.rootViewController = vctrl;
-    [self.window makeKeyAndVisible];
 #endif
     
 #if SCENE == 2

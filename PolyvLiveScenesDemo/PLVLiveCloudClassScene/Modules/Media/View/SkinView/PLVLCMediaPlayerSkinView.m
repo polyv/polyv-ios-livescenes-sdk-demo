@@ -23,6 +23,7 @@
 }
 
 - (void)layoutSubviews{
+    [self layoutPlaybackSeekButtons];
     BOOL fullScreen = [UIScreen mainScreen].bounds.size.width > [UIScreen mainScreen].bounds.size.height;
 
     CGFloat viewWidth = CGRectGetWidth(self.bounds);

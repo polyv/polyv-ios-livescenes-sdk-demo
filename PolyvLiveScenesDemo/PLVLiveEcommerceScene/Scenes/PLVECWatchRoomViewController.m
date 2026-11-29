@@ -1258,6 +1258,10 @@ PLVECRealTimeSubtitleManagerDelegate
     }
 }
 
+- (void)homePageView:(PLVECHomePageView *)homePageView stepForward:(BOOL)forward {
+    [self.playerVC stepPlaybackForward:forward];
+}
+
 - (void)homePageView:(PLVECHomePageView *)homePageView seekToTime:(NSTimeInterval)time {
     [self.playerVC seek:time];
 }

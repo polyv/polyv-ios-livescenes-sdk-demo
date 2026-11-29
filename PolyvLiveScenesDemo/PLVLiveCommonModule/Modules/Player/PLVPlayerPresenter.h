@@ -67,6 +67,9 @@ NS_ASSUME_NONNULL_BEGIN
 /// 当前直播回放的 播放时间点 (单位:秒；仅非直播场景下有值)
 @property (nonatomic, readonly) NSTimeInterval currentPlaybackTime;
 
+/// 控制栏显示时间；暂停快进快退时为预览位置，不替代实际播放时间或观看统计。
+@property (nonatomic, readonly) NSTimeInterval playbackDisplayTime;
+
 /// 当前直播回放的 最大播放时间点 (单位:秒；仅非直播场景下有值)
 @property (nonatomic, readonly) NSTimeInterval playbackMaxPosition;
 
@@ -239,6 +242,8 @@ NS_ASSUME_NONNULL_BEGIN
 #pragma mark 非直播相关
 /// 跳至某个时间点 (单位: 秒)
 - (void)seekLivePlaybackToTime:(NSTimeInterval)toTime;
+/// 按房间配置的步长快进/快退，自动检查回放开关与拖动权限。
+- (void)stepLivePlaybackForward:(BOOL)forward;
 
 /// 切换倍速 (范围值 0.0~2.0)
 - (void)switchLivePlaybackSpeedRate:(CGFloat)toSpeed;

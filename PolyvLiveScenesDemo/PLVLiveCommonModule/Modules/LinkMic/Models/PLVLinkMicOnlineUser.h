@@ -337,6 +337,9 @@ typedef void (^PLVLinkMicOnlineUserWantAuthUserFirstSiteBlock)(PLVLinkMicOnlineU
 /// 用户 是否被授权画笔（YES授权 NO 取消取消授权）
 @property (nonatomic, assign, readonly) BOOL currentBrushAuth;
 
+/// 是否为可接收学员画笔权限的远端普通观众，连麦状态由调用方校验。
+@property (nonatomic, assign, readonly) BOOL canReceiveAudienceBrushAuth;
+
 /// 用户 当前的奖杯数量
 @property (nonatomic, assign, readonly) NSInteger currentCupCount;
 

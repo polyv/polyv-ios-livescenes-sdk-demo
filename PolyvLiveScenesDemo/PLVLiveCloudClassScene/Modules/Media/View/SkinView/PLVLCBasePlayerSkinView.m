@@ -10,6 +10,7 @@
 
 #import <PLVLiveScenesSDK/PLVLiveDefine.h>
 #import "PLVRoomDataManager.h"
+#import "PLVPlaybackSeekIcon.h"
 #import <MediaPlayer/MPVolumeView.h>
 #import <PLVFoundationSDK/PLVFoundationSDK.h>
 #import <PLVLiveScenesSDK/PLVLivePictureInPictureManager.h>
@@ -41,6 +42,11 @@ UIGestureRecognizerDelegate>
 @property (nonatomic, assign) NSTimeInterval scrubTime;
 
 @property (nonatomic, assign) BOOL isPPTOnMain;
+@property (nonatomic, strong) UIButton *seekBackwardButton;
+@property (nonatomic, strong) UIButton *seekForwardButton;
+@property (nonatomic, strong) UIButton *centerPlayButton;
+@property (nonatomic, assign) BOOL seekControlsSuppressed;
+@property (nonatomic, assign) NSTimeInterval renderedSeekStep;
 
 @end
 
@@ -236,6 +242,7 @@ UIGestureRecognizerDelegate>
 
 - (void)setPlayButtonWithPlaying:(BOOL)playing{
     self.playButton.selected = playing;
+    [self.centerPlayButton setTitle:playing ? @"Ⅱ" : @"▶" forState:UIControlStateNormal];
     if (self.playButton.selected) {
         [self.playButton setImage:[self getImageWithName:@"plvlc_media_skin_pause"] forState:UIControlStateSelected | UIControlStateHighlighted];
     }else{
@@ -250,6 +257,7 @@ UIGestureRecognizerDelegate>
 
 - (void)enablePlayControlButtons:(BOOL)enable {
     self.playButton.enabled = enable;
+    self.centerPlayButton.enabled = enable;
     self.refreshButton.enabled = enable;
     if (enable) {
         [self.playButton setImage:[self getImageWithName:@"plvlc_media_skin_play"] forState:UIControlStateNormal];
@@ -283,7 +291,7 @@ UIGestureRecognizerDelegate>
 - (void)synchOtherSkinViewState:(PLVLCBasePlayerSkinView *)otherSkinView{
     if (otherSkinView && otherSkinView != self && [otherSkinView isKindOfClass:PLVLCBasePlayerSkinView.class]) {
         [self switchSkinViewLiveStatusTo:otherSkinView.skinViewLiveStatus];
-        self.playButton.selected = otherSkinView.playButton.selected;
+        [self setPlayButtonWithPlaying:otherSkinView.playButton.selected];
         self.floatViewShowButton.selected = otherSkinView.floatViewShowButton.selected;
         if (self.baseDelegate && [self.baseDelegate respondsToSelector:@selector(plvLCBasePlayerSkinViewSynchOtherView:)]) {
             [self.baseDelegate plvLCBasePlayerSkinViewSynchOtherView:self];
@@ -348,6 +356,25 @@ UIGestureRecognizerDelegate>
     
     self.panGR = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(panGestureAction:)];
     [self addGestureRecognizer:self.panGR];
+
+    self.seekBackwardButton = [UIButton buttonWithType:UIButtonTypeCustom];
+    self.seekForwardButton = [UIButton buttonWithType:UIButtonTypeCustom];
+    self.centerPlayButton = [UIButton buttonWithType:UIButtonTypeCustom];
+    for (UIButton *button in @[self.seekBackwardButton, self.centerPlayButton, self.seekForwardButton]) {
+        button.titleLabel.font = [UIFont boldSystemFontOfSize:22];
+        [button setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+        button.backgroundColor = [UIColor colorWithWhite:0 alpha:0.2];
+        button.layer.cornerRadius = 22;
+        button.hidden = YES;
+        [self addSubview:button];
+    }
+    self.seekBackwardButton.backgroundColor = UIColor.clearColor;
+    self.seekForwardButton.backgroundColor = UIColor.clearColor;
+    [self.seekBackwardButton addTarget:self action:@selector(stepPlayback:) forControlEvents:UIControlEventTouchUpInside];
+    [self.seekForwardButton addTarget:self action:@selector(stepPlayback:) forControlEvents:UIControlEventTouchUpInside];
+    [self.centerPlayButton addTarget:self action:@selector(centerPlayAction:) forControlEvents:UIControlEventTouchUpInside];
+    self.tapGR.delegate = self;
+    self.panGR.delegate = self;
 
     // 添加 视图
     // 注意：懒加载过程中(即Getter)已增加判断，若场景不匹配，将创建失败并返回nil
@@ -426,6 +453,8 @@ UIGestureRecognizerDelegate>
 }
 
 - (void)refreshProgressControlsShow:(BOOL)show {
+    self.seekControlsSuppressed = !show;
+    [self layoutPlaybackSeekButtons];
     self.currentTimeLabel.hidden = !show;
     self.diagonalsLabel.hidden = !show;
     self.durationLabel.hidden = !show;
@@ -453,6 +482,7 @@ UIGestureRecognizerDelegate>
 - (void)setupMainSpeakerPPTOnMain:(BOOL)mainSpeakerPPTOnMain {
     self.isPPTOnMain = mainSpeakerPPTOnMain;
     [self.documentToolView setupMainSpeakerPPTOnMain:mainSpeakerPPTOnMain];
+    [self layoutPlaybackSeekButtons];
 }
 
 - (void)setIsPPTOnMain:(BOOL)isPPTOnMain {
@@ -485,6 +515,55 @@ UIGestureRecognizerDelegate>
 }
 
     
+- (void)layoutPlaybackSeekButtons {
+    PLVRoomData *room = [PLVRoomDataManager sharedManager].roomData;
+    // PPT 位于主屏时，按钮所处区域实际是 PPT 翻页区域，需隐藏，仅回放视频在主屏时显示
+    BOOL visible = room.playbackSeekButtonsEnabled && !self.seekControlsSuppressed && !self.isPPTOnMain && self.skinViewType >= PLVLCBasePlayerSkinViewType_AlonePlayback;
+    CGRect contentFrame = self.bounds;
+    if ([self.baseDelegate respondsToSelector:@selector(plvLCBasePlayerSkinViewPlaybackContentFrame:)]) {
+        CGRect videoFrame = [self.baseDelegate plvLCBasePlayerSkinViewPlaybackContentFrame:self];
+        CGRect visibleFrame = CGRectIntersection(self.bounds, videoFrame);
+        if (!CGRectIsNull(visibleFrame) && !CGRectIsEmpty(visibleFrame)) {
+            contentFrame = visibleFrame;
+        }
+    }
+    CGFloat centerX = CGRectGetMidX(contentFrame);
+    CGFloat centerY = CGRectGetMidY(contentFrame);
+    NSArray *buttons = @[self.seekBackwardButton, self.centerPlayButton, self.seekForwardButton];
+    for (NSUInteger index = 0; index < buttons.count; index++) {
+        UIButton *button = buttons[index];
+        button.frame = CGRectMake(centerX + ((CGFloat)index - 1) * 76 - 30, centerY - 22, 60, 44);
+        button.hidden = !visible || (button == self.centerPlayButton && self.playButton.hidden);
+        button.alpha = self.skinShow ? 1 : 0;
+    }
+    [self.centerPlayButton setTitle:self.playButton.selected ? @"Ⅱ" : @"▶" forState:UIControlStateNormal];
+    self.centerPlayButton.accessibilityLabel = self.playButton.selected ? @"暂停" : @"播放";
+    self.centerPlayButton.enabled = self.playButton.enabled;
+    NSString *step = [NSString stringWithFormat:@"%.0f", room.playbackSeekStep];
+    if (self.renderedSeekStep != room.playbackSeekStep) {
+        self.renderedSeekStep = room.playbackSeekStep;
+        [self.seekBackwardButton setImage:PLVPlaybackSeekImage(NO, step, 32) forState:UIControlStateNormal];
+        [self.seekForwardButton setImage:PLVPlaybackSeekImage(YES, step, 32) forState:UIControlStateNormal];
+    }
+    self.seekBackwardButton.accessibilityLabel = [NSString stringWithFormat:@"后退%@秒", step];
+    self.seekForwardButton.accessibilityLabel = [NSString stringWithFormat:@"快进%@秒", step];
+}
+
+- (void)centerPlayAction:(UIButton *)sender {
+    [self playButtonAction:self.playButton];
+    [self autoHideSkinView];
+}
+
+- (void)stepPlayback:(UIButton *)sender {
+    if (![PLVRoomDataManager sharedManager].roomData.playbackSeekButtonsEnabled || self.seekControlsSuppressed) {
+        return;
+    }
+    if ([self.baseDelegate respondsToSelector:@selector(plvLCBasePlayerSkinView:stepForward:)]) {
+        [self.baseDelegate plvLCBasePlayerSkinView:self stepForward:sender == self.seekForwardButton];
+    }
+    [self autoHideSkinView];
+}
+
 #pragma mark Animation
 - (void)controlsSwitchShowStatusWithAnimation:(BOOL)showStatus{
     if (self.skinShow == showStatus) {
@@ -1012,8 +1091,12 @@ UIGestureRecognizerDelegate>
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceiveTouch:(UITouch *)touch {
     // Fix player exception pause when touch subview button
-    if ([NSStringFromClass([touch.view class]) isEqualToString:@"UIButton"]) {
-        return NO;
+    UIView *view = touch.view;
+    while (view && view != self) {
+        if ([view isKindOfClass:UIControl.class]) {
+            return NO;
+        }
+        view = view.superview;
     }
     return YES;
 }

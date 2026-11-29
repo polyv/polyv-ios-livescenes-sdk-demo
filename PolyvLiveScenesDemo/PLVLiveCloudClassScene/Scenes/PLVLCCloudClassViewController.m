@@ -560,6 +560,7 @@ PLVLiveRealTimeSubtitleHandlerDelegate
 - (void)refreshLiveRoomPlayerSkinViewUIInfo{
     PLVRoomData *roomData = [PLVRoomDataManager sharedManager].roomData;
     [self.liveRoomSkinView setTitleLabelWithText:roomData.menuInfo.name];
+    [self.liveRoomSkinView layoutPlaybackSeekButtons];
     BOOL playTimesLabelHidden = !roomData.menuInfo.pvShowEnabled;
     self.mediaAreaView.skinView.playTimesLabel.hidden = playTimesLabelHidden;
     self.liveRoomSkinView.playTimesLabel.hidden = playTimesLabelHidden;

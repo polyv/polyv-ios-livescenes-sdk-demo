@@ -542,6 +542,11 @@ typedef NS_ENUM(NSInteger, PLVStreamerPresenterErrorCode) {
 /// @param emitCompleteBlock ‘开启或关闭 某位远端用户的 摄像头’的请求发送结果Block
 - (void)muteRemoteUserCamera:(PLVLinkMicOnlineUser *)onlineUser muteCamera:(BOOL)muteCamera emitCompleteBlock:(nullable void (^)(BOOL emitSuccess))emitCompleteBlock;
 
+/// 设置已连麦学员的画笔权限。仅在尝试发送时回调提交结果，最终权限由服务端回推。
+- (void)setAudienceBrushAuth:(BOOL)auth
+                 onlineUser:(PLVLinkMicOnlineUser *)onlineUser
+          emitCompleteBlock:(void (^)(BOOL emitSuccess))emitCompleteBlock;
+
 /// 挂断全部连麦用户
 ///
 /// @return '挂断全部连麦用户' 是否请求成功
@@ -799,6 +804,10 @@ typedef NS_ENUM(NSInteger, PLVStreamerPresenterErrorCode) {
 /// @param presenter 推流管理器
 /// @param onlineUserArray 当前 连麦在线用户数组
 - (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter linkMicOnlineUserListRefresh:(NSArray <PLVLinkMicOnlineUser *>*)onlineUserArray;
+
+/// 连麦学员的画笔权限已由服务端更新。
+- (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter
+ audienceBrushAuthDidChange:(PLVLinkMicOnlineUser *)onlineUser;
 
 /// 连麦在线用户的 ’音频流禁用状态‘ 发生改变
 ///

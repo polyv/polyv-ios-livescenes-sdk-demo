@@ -131,3 +131,6 @@
 "plvls_chatroom_remind_tag" = "plvls_chatroom_remind_tag_en";
 
 
+"授予画笔" = "Grant drawing permission";
+"收回画笔" = "Revoke drawing permission";
+"画笔权限操作失败" = "Could not update drawing permission";

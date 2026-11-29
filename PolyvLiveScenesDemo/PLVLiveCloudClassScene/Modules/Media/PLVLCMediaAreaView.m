@@ -251,6 +251,7 @@ PLVLCDocumentPaintModeViewDelegate
     [self.danmuView resetFrame:self.contentBackgroudView.frame];
 
     self.skinView.frame = self.bounds;
+    [self.skinView setNeedsLayout];
     [self resizeCastControlViewBg];
 
     CGFloat floatViewWidth = [[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPad ? 224 : 150;
@@ -287,6 +288,7 @@ PLVLCDocumentPaintModeViewDelegate
 - (void)refreshUIInfo {
     PLVRoomData *roomData = self.roomData;
     [self.skinView setTitleLabelWithText:roomData.menuInfo.name];
+    [self.skinView layoutPlaybackSeekButtons];
     [self.skinView setPlayTimesLabelWithTimes:roomData.menuInfo.pageView.integerValue];
 }
 
@@ -1405,6 +1407,11 @@ PLVLCDocumentPaintModeViewDelegate
 
 #pragma mark - [ Delegate ]
 #pragma mark PLVLCBasePlayerSkinViewDelegate
+- (CGRect)plvLCBasePlayerSkinViewPlaybackContentFrame:(PLVLCBasePlayerSkinView *)skinView {
+    // 竖屏控制栏包含顶部安全区，横屏控制栏可能覆盖整个频道页，统一转换视频容器坐标。
+    return [self.contentBackgroudView convertRect:self.contentBackgroudView.bounds toView:skinView];
+}
+
 - (void)plvLCBasePlayerSkinViewBackButtonClicked:(PLVLCBasePlayerSkinView *)skinView currentFullScreen:(BOOL)currentFullScreen{
     Boolean isPad = [[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPad;
     if (currentFullScreen && !(isPad && !self.fullScreenButtonShowOnIpad)) {
@@ -1479,6 +1486,13 @@ PLVLCDocumentPaintModeViewDelegate
     }
 }
 
+- (void)plvLCBasePlayerSkinView:(PLVLCBasePlayerSkinView *)skinView stepForward:(BOOL)forward {
+    [self.playerPresenter stepLivePlaybackForward:forward];
+    if ([self.delegate respondsToSelector:@selector(plvLCMediaAreaViewDidSeekSuccess:)]) {
+        [self.delegate plvLCMediaAreaViewDidSeekSuccess:self];
+    }
+}
+
 - (void)plvLCBasePlayerSkinViewProgressViewPaned:(PLVLCBasePlayerSkinView *)skinView scrubTime:(NSTimeInterval)scrubTime {
     if (self.videoType == PLVChannelVideoType_Playback) {
         // 拖动进度条后，同步当前进度时间
@@ -1517,8 +1531,11 @@ PLVLCDocumentPaintModeViewDelegate
 }
 
 - (void)plvLCBasePlayerSkinViewPaintButtonClicked:(PLVLCBasePlayerSkinView *)skinView {
+    if (self.isInPaintMode || !self.hasPaintPermission || !self.inRTCRoom || !self.inLinkMic) {
+        return;
+    }
     self.isInPaintMode = YES;
-    self.pptView.startClass = (self.inRTCRoom && self.inLinkMic);
+    self.pptView.startClass = YES;
     [PLVFdUtil changeDeviceOrientation:UIDeviceOrientationLandscapeLeft];
     [[PLVLCUtils sharedUtils] setupDeviceOrientation:UIDeviceOrientationLandscapeLeft];
     [self.paintModeView enterPaintModeWithPPTView:self.pptView];
@@ -2223,6 +2240,7 @@ PLVLCDocumentPaintModeViewDelegate
 #pragma mark PLVLCDocumentPaintModeViewDelegate
 - (void)plvLCDocumentPaintModeViewExitPaintMode:(PLVLCDocumentPaintModeView *)paintModeView {
     self.isInPaintMode = NO;
+    self.pptView.startClass = NO;
     [self displayContentView:self.pptView];
     if (self.delegate && [self.delegate respondsToSelector:@selector(plvLCMediaAreaView:didChangeInPaintMode:)]) {
         [self.delegate plvLCMediaAreaView:self didChangeInPaintMode:NO];

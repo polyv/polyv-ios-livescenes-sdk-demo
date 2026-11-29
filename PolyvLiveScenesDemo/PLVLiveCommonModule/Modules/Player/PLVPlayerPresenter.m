@@ -7,6 +7,7 @@
 //
 
 #import "PLVPlayerPresenter.h"
+#import <math.h>
 
 #import "PLVRoomDataManager.h"
 #import "PLVMultiLanguageManager.h"
@@ -155,6 +156,10 @@ PLVPlayerTipBannerViewDelegate
 
 - (NSTimeInterval)currentPlaybackTime{
     return self.livePlaybackPlayer.currentPlaybackTime;
+}
+
+- (NSTimeInterval)playbackDisplayTime {
+    return self.livePlaybackPlayer.stepSeekDisplayTime;
 }
 
 - (NSTimeInterval)duration{
@@ -484,6 +489,31 @@ PLVPlayerTipBannerViewDelegate
 }
 
 #pragma mark 非直播相关
+- (void)stepLivePlaybackForward:(BOOL)forward {
+    PLVRoomData *room = self.currentExternalRoomData;
+    if (self.currentVideoType != PLVChannelVideoType_Playback ||
+        !room.playbackSeekButtonsEnabled || self.advertPlaying ||
+        self.duration <= 0 || !isfinite(self.duration)) {
+        return;
+    }
+    NSTimeInterval maximumTime = self.duration;
+    if ([room.menuInfo.playbackProgressBarOperationType isEqualToString:@"dragHistoryOnly"]) {
+        maximumTime = MIN(maximumTime, MAX(self.playbackMaxPosition, self.currentPlaybackTime));
+    }
+    [self.livePlaybackPlayer seekLivePlaybackByTime:(forward ? 1 : -1) * room.playbackSeekStep maximumTime:maximumTime];
+    if (self.livePlaybackPlayer.stepSeekDisplayPending &&
+        [self.delegate respondsToSelector:@selector(playerPresenter:downloadProgress:playedProgress:playedTimeString:durationTimeString:)]) {
+        // 与暂停拖动进度条一致，先刷新控制栏，不将预览位置记为已观看位置。
+        NSTimeInterval playable = self.livePlaybackPlayer.playableDuration;
+        CGFloat cachedProgress = isfinite(playable) ? MIN(1, MAX(0, playable / self.duration)) : 0;
+        [self.delegate playerPresenter:self
+                     downloadProgress:cachedProgress
+                       playedProgress:self.playbackDisplayTime / self.duration
+                     playedTimeString:[PLVFdUtil secondsToString:self.playbackDisplayTime]
+                   durationTimeString:[PLVFdUtil secondsToString:self.duration]];
+    }
+}
+
 - (void)seekLivePlaybackToTime:(NSTimeInterval)toTime{
     if (self.advertPlaying) { // 片头广告显示中
         return;
@@ -495,7 +525,7 @@ PLVPlayerTipBannerViewDelegate
         if (toTime > max) { // 不符合允许拖拽的条件
             return;
         }
-    } else if ([menuInfo.playbackProgressBarOperationType isEqualToString:@"dragHistoryOnly"]) {
+    } else if ([menuInfo.playbackProgressBarOperationType isEqualToString:@"prohibitDrag"]) {
         return;
     }
     
@@ -1464,6 +1494,11 @@ PLVPlayerTipBannerViewDelegate
 
 /// 直播回放播放器 定时返回当前播放进度
 - (void)plvLivePlaybackPlayer:(PLVLivePlaybackPlayer *)livePlaybackPlayer downloadProgress:(CGFloat)downloadProgress playedProgress:(CGFloat)playedProgress playedTimeString:(NSString *)playedTimeString durationTimeString:(NSString *)durationTimeString{
+    if (livePlaybackPlayer.stepSeekDisplayPending && livePlaybackPlayer.duration > 0) {
+        // 恢复后的旧进度回调不能覆盖暂停期间选定的位置；统计仍使用下方的真实播放时间。
+        playedProgress = livePlaybackPlayer.stepSeekDisplayTime / livePlaybackPlayer.duration;
+        playedTimeString = [PLVFdUtil secondsToString:livePlaybackPlayer.stepSeekDisplayTime];
+    }
     if ([self.delegate respondsToSelector:@selector(playerPresenter:downloadProgress:playedProgress:playedTimeString:durationTimeString:)]) {
         [self.delegate playerPresenter:self downloadProgress:downloadProgress playedProgress:playedProgress playedTimeString:playedTimeString durationTimeString:durationTimeString];
     }

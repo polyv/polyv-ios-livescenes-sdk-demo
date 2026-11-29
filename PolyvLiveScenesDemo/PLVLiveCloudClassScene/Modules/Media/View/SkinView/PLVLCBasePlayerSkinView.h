@@ -83,6 +83,8 @@ typedef NS_ENUM(NSUInteger, PLVLCBasePlayerSkinViewLiveStatus) {
 @property (nonatomic, strong) PLVLCMediaProgressView *progressView; // 仅直播回放
 @property (nonatomic, assign, readonly) BOOL isPPTOnMain;
 
+- (void)layoutPlaybackSeekButtons;
+
 - (CGFloat)getLabelTextWidth:(UILabel *)label;
 
 - (void)switchSkinViewLiveStatusTo:(PLVLCBasePlayerSkinViewLiveStatus)skinViewLiveStatus;
@@ -173,6 +175,10 @@ typedef NS_ENUM(NSUInteger, PLVLCBasePlayerSkinViewLiveStatus) {
 - (void)plvLCBasePlayerSkinViewRefreshButtonClicked:(PLVLCBasePlayerSkinView *)skinView;
 
 @optional
+/// 主视频容器在当前皮肤视图中的区域，用于中央播放控制组布局。
+- (CGRect)plvLCBasePlayerSkinViewPlaybackContentFrame:(PLVLCBasePlayerSkinView *)skinView;
+
+- (void)plvLCBasePlayerSkinView:(PLVLCBasePlayerSkinView *)skinView stepForward:(BOOL)forward;
 /// 精彩看点按钮被点击
 /// @param skinView 播放器皮肤视图
 - (void)plvLCBasePlayerSkinViewKeyMomentsButtonClicked:(PLVLCBasePlayerSkinView *)skinView;

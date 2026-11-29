@@ -85,6 +85,9 @@ PLVLCBrushColorSelectSheetDelegate>
     [self displayExternalView:self.pptView];
     // 延迟设置画笔绘制状态 避免 ppt 视图尺寸异常
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1 * NSEC_PER_MSEC)), dispatch_get_main_queue(), ^{
+        if (self.hidden) {
+            return;
+        }
         [self.pptView setDocumentUserInteractionEnabled:YES];
         [self.pptView setPaintStatus:YES];
         if(!self.hadSetupDefaultConfig) {

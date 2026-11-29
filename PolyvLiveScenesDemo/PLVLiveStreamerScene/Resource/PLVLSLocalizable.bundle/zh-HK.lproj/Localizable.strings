@@ -128,3 +128,7 @@
 
 /** icon */
 "plvls_chatroom_remind_tag" = "plvls_chatroom_remind_tag";
+
+"授予画笔" = "授予畫筆";
+"收回画笔" = "收回畫筆";
+"画笔权限操作失败" = "畫筆權限操作失敗";

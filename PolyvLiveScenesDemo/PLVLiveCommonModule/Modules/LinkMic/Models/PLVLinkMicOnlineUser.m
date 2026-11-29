@@ -228,6 +228,13 @@
     return nil;
 }
 
+- (BOOL)canReceiveAudienceBrushAuth {
+    return !self.localUser &&
+        (self.userType == PLVSocketUserTypeStudent ||
+         self.userType == PLVSocketUserTypeSlice ||
+         self.userType == PLVSocketUserTypeViewer);
+}
+
 #pragma mark 状态更新
 
 - (void)updateWithDictionary:(NSDictionary *)dictionary {
@@ -257,7 +264,6 @@
     /// 权限
     NSDictionary * classStatusDict = dictionary[@"classStatus"];
     if ([PLVFdUtil checkDictionaryUseable:classStatusDict]) {
-        BOOL currentBrushAuth = ([NSString stringWithFormat:@"%@",classStatusDict[@"paint"]].intValue == 1);
         BOOL currentStatusVoice = ([NSString stringWithFormat:@"%@",classStatusDict[@"voice"]].intValue == 1);
         NSInteger currentCupCount = PLV_SafeIntegerForDictKey(classStatusDict, @"cup");
         BOOL currentHandUp = ([NSString stringWithFormat:@"%@",classStatusDict[@"raiseHand"]].intValue == 1);
@@ -271,7 +277,10 @@
         [self updateUserCurrentStatusVoice:currentStatusVoice];
         self.localUser = localUser; // 还原真实状态
         
-        [self updateUserCurrentBrushAuth:currentBrushAuth];
+        NSString *paintStatus = [NSString stringWithFormat:@"%@", classStatusDict[@"paint"]];
+        if ([paintStatus isEqualToString:@"0"] || [paintStatus isEqualToString:@"1"]) {
+            [self updateUserCurrentBrushAuth:[paintStatus isEqualToString:@"1"]];
+        }
         [self updateUserCurrentGrantCupCount:currentCupCount];
         [self updateUserCurrentHandUp:currentHandUp];
         [self updateUserCurrentSpeakerAuth:isRealMainSpeaker];

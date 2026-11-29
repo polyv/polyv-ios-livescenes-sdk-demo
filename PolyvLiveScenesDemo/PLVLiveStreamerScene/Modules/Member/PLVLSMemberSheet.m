@@ -163,6 +163,14 @@ PLVLiveSearchBarDelegate
     [self updateUI];
 }
 
+- (void)refreshBrushMenuForOnlineUser:(PLVLinkMicOnlineUser *)onlineUser {
+    for (UITableViewCell *cell in self.tableView.visibleCells) {
+        if ([cell isKindOfClass:PLVLSMemberCell.class]) {
+            [(PLVLSMemberCell *)cell refreshBrushMenuForOnlineUser:onlineUser];
+        }
+    }
+}
+
 - (void)startClass:(BOOL)start {
     _startClass = start;
     if (!start) {
@@ -541,6 +549,12 @@ PLVLiveSearchBarDelegate
 #pragma mark - [ Delegate ]
 
 #pragma mark PLVLSMemberCellDelegate
+
+- (void)memberCell:(PLVLSMemberCell *)cell
+ didTapBrushMenuForUser:(PLVChatUser *)user
+            sourceView:(UIView *)sourceView {
+    [self.delegate memberSheet:self didTapBrushMenuForUser:user sourceView:sourceView];
+}
 
 - (void)memberCell_didEditing:(BOOL)editing {
     self.tableViewEditing = editing;

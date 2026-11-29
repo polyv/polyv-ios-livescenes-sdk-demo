@@ -157,8 +157,6 @@ PLVSAExternalDeviceSwitchSheetDelegate
         [self initCoverImage];
         /// 根据需要选择默认清晰度
         [self initBitRate:[PLVRoomDataManager sharedManager].roomData.defaultResolution];
-        // 初始化设备方向为 竖屏
-        [[PLVSAUtils sharedUtils] setupDeviceOrientation:UIDeviceOrientationPortrait];
         UITapGestureRecognizer *tapGes = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(endEditingAction:)];
         tapGes.delegate = self;
         [self addGestureRecognizer:tapGes];
@@ -670,7 +668,7 @@ PLVSAExternalDeviceSwitchSheetDelegate
 
 - (void)callbackPushStreamScaleChanged:(PLVBLinkMicStreamScale)streamScale {
     [PLVRoomDataManager sharedManager].roomData.streamScale = streamScale;
-    if ([PLVSAUtils sharedUtils].isLandscape) {
+    if (UIDeviceOrientationIsLandscape([PLVSAUtils sharedUtils].deviceOrientation)) {
         if (self.delegate && [self.delegate respondsToSelector:@selector(streamerSettingViewStreamScaleButtonClickWithStreamScale:)]) {
             [self.delegate streamerSettingViewStreamScaleButtonClickWithStreamScale:streamScale];
         }

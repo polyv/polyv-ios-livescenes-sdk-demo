@@ -733,6 +733,7 @@ PLVECSubtitleConfigViewDelegate
 }
 
 - (void)updateChannelInfo:(NSString *)publisher coverImage:(NSString *)coverImage {
+    [self setNeedsLayout];
     self.liveRoomInfoView.publisherLB.text = PLVLocalizedString(publisher);
     [PLVFdUtil setImageWithURL:[NSURL URLWithString:coverImage]
                    inImageView:self.liveRoomInfoView.coverImageView
@@ -946,6 +947,7 @@ PLVECSubtitleConfigViewDelegate
 }
 
 - (void)updateProgressControlsHidden:(BOOL)hidden {
+    self.playerContolView.seekControlsSuppressed = hidden;
     self.playerContolView.currentTimeLabel.hidden = hidden;
     self.playerContolView.totalTimeLabel.hidden = hidden;
     self.playerContolView.progressSlider.hidden = hidden;
@@ -1382,7 +1384,11 @@ PLVECSubtitleConfigViewDelegate
         self.playbackListButton.frame = CGRectMake(15, CGRectGetHeight(self.bounds) - buttonWidth - P_SafeAreaBottomEdgeInsets(), buttonWidth, buttonWidth);
         self.moreButton.frame = CGRectMake(CGRectGetWidth(self.bounds) - buttonWidth - 15, CGRectGetHeight(self.bounds) - buttonWidth - P_SafeAreaBottomEdgeInsets(), buttonWidth, buttonWidth);
         self.shoppingCartButton.frame = CGRectMake(CGRectGetMinX(self.moreButton.frame) - 48, CGRectGetMinY(self.moreButton.frame), buttonWidth, buttonWidth);
-        self.playerContolView.frame = CGRectMake(0, CGRectGetMinY(self.moreButton.frame) - 41, CGRectGetMaxX(self.moreButton.frame), 41);
+        // 进度条保持在底部按钮上方，快进快退与回放列表位于同一行。
+        BOOL showSeekButtons = [PLVRoomDataManager sharedManager].roomData.playbackSeekButtonsEnabled;
+        CGFloat controlHeight = showSeekButtons ? 41 + buttonWidth + 6 : 41;
+        self.playerContolView.frame = CGRectMake(0, CGRectGetMinY(self.moreButton.frame) - 41, CGRectGetMaxX(self.moreButton.frame), controlHeight);
+        self.playerContolView.seekButtonsCenterY = CGRectGetMidY(self.playbackListButton.frame) - CGRectGetMinY(self.playerContolView.frame);
         
         CGFloat widgetOriginY = CGRectGetMinY(self.playerContolView.frame);
         // 福利抽奖挂件
@@ -1740,6 +1746,13 @@ PLVECSubtitleConfigViewDelegate
     if ([self.delegate respondsToSelector:@selector(homePageView:switchPause:)]) {
         [self.delegate homePageView:self switchPause:pause];
     }
+}
+
+- (void)playerContolView:(PLVECPlayerContolView *)playerContolView stepForward:(BOOL)forward {
+    if ([self.delegate respondsToSelector:@selector(homePageView:stepForward:)]) {
+        [self.delegate homePageView:self stepForward:forward];
+    }
+    [self playbackTimeChanged];
 }
 
 - (void)playerContolViewSeeking:(PLVECPlayerContolView *)playerContolView {

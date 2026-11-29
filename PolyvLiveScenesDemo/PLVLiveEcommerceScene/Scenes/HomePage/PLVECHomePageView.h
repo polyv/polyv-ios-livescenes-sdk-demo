@@ -60,6 +60,9 @@ typedef NS_ENUM(NSUInteger, PLVECHomePageType) {
 /// 按下暂停、播放按钮
 - (void)homePageView:(PLVECHomePageView *)homePageView switchPause:(BOOL)pause;
 
+/// 点击快进或快退按钮
+- (void)homePageView:(PLVECHomePageView *)homePageView stepForward:(BOOL)forward;
+
 /// 拖动播放进度条
 - (void)homePageView:(PLVECHomePageView *)homePageView seekToTime:(NSTimeInterval)time;
 

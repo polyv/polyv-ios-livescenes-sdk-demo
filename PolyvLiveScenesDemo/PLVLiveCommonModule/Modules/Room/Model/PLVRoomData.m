@@ -7,6 +7,7 @@
 //
 
 #import "PLVRoomData.h"
+#import <math.h>
 #import "PLVMultiLanguageManager.h"
 #import <PLVLiveScenesSDK/PLVLiveScenesSDK.h>
 
@@ -81,6 +82,15 @@ NSString * _Nonnull PLVRoomDataKeyDisableStartPipWhenEnterBackground = @"KRoomDa
 
 @implementation PLVRoomData
 
+- (NSTimeInterval)playbackSeekStep {
+    return _playbackSeekStep >= 5 && _playbackSeekStep <= 60 && floor(_playbackSeekStep) == _playbackSeekStep ? _playbackSeekStep : 15;
+}
+
+- (BOOL)playbackSeekButtonsEnabled {
+    return self.videoType == PLVChannelVideoType_Playback &&
+        self.menuInfo.playbackFastForwardBackwardEnabled;
+}
+
 - (NSString * _Nullable)chatInputPlaceholder {
     for (PLVLiveVideoChannelMenu *menu in self.menuInfo.channelMenus) {
         if ([menu.menuType isEqualToString:@"chat"] && [PLVFdUtil checkStringUseable:menu.content]) {
@@ -107,6 +117,8 @@ NSString * _Nonnull PLVRoomDataKeyDisableStartPipWhenEnterBackground = @"KRoomDa
         _appStartGiftDonateEnabled = YES;
         _appStartGiftEffectEnabled = YES;
         
+        // 当前演示使用 15 秒步长，接入方可通过 playbackSeekStep 重新配置。
+        _playbackSeekStep = 15;
         // 初始化续播配置
         _playbackResumeConfig = [PLVPlaybackResumeConfig defaultConfig];
         _serverTimeOffsetMs = 0;

@@ -8,7 +8,7 @@
 
 #import <UIKit/UIKit.h>
 
-@class PLVChatUser, PLVLSMemberCell;
+@class PLVChatUser, PLVLSMemberCell, PLVLinkMicOnlineUser;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -23,6 +23,10 @@ extern NSString *PLVLSMemberCellNotification;
 - (void)memberCell_didTapKickWithUser:(PLVChatUser *)user;
 
 - (void)memberCell_didTapCameraSwitch;
+
+- (void)memberCell:(PLVLSMemberCell *)cell
+ didTapBrushMenuForUser:(PLVChatUser *)user
+            sourceView:(UIView *)sourceView;
 
 - (void)memberCell_inviteUserJoinLinkMic:(PLVChatUser *)user;
 
@@ -46,6 +50,9 @@ extern NSString *PLVLSMemberCellNotification;
 @property (nonatomic, weak) id<PLVLSMemberCellDelegate> delegate;
 
 - (void)updateUser:(PLVChatUser *)user;
+
+/// 使用连麦用户的最新画笔状态更新当前行。
+- (void)refreshBrushMenuForOnlineUser:(nullable PLVLinkMicOnlineUser *)onlineUser;
 
 /// 显示左滑动画
 - (void)showLeftDragAnimation;
