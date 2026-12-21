@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B91A24559001000100000004 /* PLVTrialOccupiedAlertView.m in Sources */ = {isa = PBXBuildFile; fileRef = B91A24559001000100000002 /* PLVTrialOccupiedAlertView.m */; };
+		B91A24559001000100000005 /* PLVTrialOccupiedAlertView.m in Sources */ = {isa = PBXBuildFile; fileRef = B91A24559001000100000002 /* PLVTrialOccupiedAlertView.m */; };
 		00059B0F256F956A00495223 /* PLVLCChatroomViewModel.m in Sources */ = {isa = PBXBuildFile; fileRef = 00059B0E256F956A00495223 /* PLVLCChatroomViewModel.m */; };
 		00059B122570AB8100495223 /* PLVECChatroomViewModel.m in Sources */ = {isa = PBXBuildFile; fileRef = 00059B112570AB8100495223 /* PLVECChatroomViewModel.m */; };
 		001206152611B2AA00473968 /* PLVLSMemberSheet.m in Sources */ = {isa = PBXBuildFile; fileRef = 001206142611B2AA00473968 /* PLVLSMemberSheet.m */; };
@@ -1424,6 +1426,8 @@
 		B7E91A022F5A000100000005 /* PLVPopupMenu.m in Sources */ = {isa = PBXBuildFile; fileRef = B7E91A022F5A000100000002 /* PLVPopupMenu.m */; };
 		B7E91A022F5A000100000006 /* PLVPopupMenu.m in Sources */ = {isa = PBXBuildFile; fileRef = B7E91A022F5A000100000002 /* PLVPopupMenu.m */; };
 		B7E91A022F5A000100000007 /* PLVPopupMenu.m in Sources */ = {isa = PBXBuildFile; fileRef = B7E91A022F5A000100000002 /* PLVPopupMenu.m */; };
+		BE573FC90528CE8AEEA8B896 /* PLVSALinkMicCollectionViewLayout.m in Sources */ = {isa = PBXBuildFile; fileRef = AEBF905C8218243EB3716081 /* PLVSALinkMicCollectionViewLayout.m */; };
+		3D77A971CA5DF2E58721F597 /* PLVSAMixWalkthrough.m in Sources */ = {isa = PBXBuildFile; fileRef = 2C2DD4ACB804A140758F16F7 /* PLVSAMixWalkthrough.m */; };
 		BF574404255D204500283C2D /* PLVECNewMessageView.m in Sources */ = {isa = PBXBuildFile; fileRef = BF574403255D204500283C2D /* PLVECNewMessageView.m */; };
 		BF7CFC6225BA636B0084C160 /* PLVCommodityDetailViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = BF7CFC5925BA636B0084C160 /* PLVCommodityDetailViewController.m */; };
 		BF7CFC6325BA636B0084C160 /* PLVCommodityPushView.m in Sources */ = {isa = PBXBuildFile; fileRef = BF7CFC5B25BA636B0084C160 /* PLVCommodityPushView.m */; };
@@ -1447,6 +1451,8 @@
 		C0DA00042EF0000100000004 /* PLVCheckVoiceWarningView.m in Sources */ = {isa = PBXBuildFile; fileRef = C0DA00072EF0000100000007 /* PLVCheckVoiceWarningView.m */; };
 		E1E7EA7707474B48AC3295F7 /* PLVLCLocalSystemMessageCell.m in Sources */ = {isa = PBXBuildFile; fileRef = 59C102A55CD14872AF63B8A9 /* PLVLCLocalSystemMessageCell.m */; };
 		E39011453EC24484AEC07C26 /* PLVLCLandscapeLocalSystemMessageCell.m in Sources */ = {isa = PBXBuildFile; fileRef = 8AE870B9FD4C41068B5D9619 /* PLVLCLandscapeLocalSystemMessageCell.m */; };
+		EB1B654746E12B94BD771C3A /* PLVSALinkMicCollectionViewLayout.m in Sources */ = {isa = PBXBuildFile; fileRef = AEBF905C8218243EB3716081 /* PLVSALinkMicCollectionViewLayout.m */; };
+		9272B3152A87C17FB5C047CC /* PLVSAMixWalkthrough.m in Sources */ = {isa = PBXBuildFile; fileRef = 2C2DD4ACB804A140758F16F7 /* PLVSAMixWalkthrough.m */; };
 		F1A1B2C32F50000100ABCDEF /* PLVECProductConversionEffectCell.m in Sources */ = {isa = PBXBuildFile; fileRef = F1A1B2C82F50000100ABCDEF /* PLVECProductConversionEffectCell.m */; };
 		F1A1B2C42F50000100ABCDEF /* PLVECProductConversionEffectCell.m in Sources */ = {isa = PBXBuildFile; fileRef = F1A1B2C82F50000100ABCDEF /* PLVECProductConversionEffectCell.m */; };
 		F1A1B2D12F51000100ABCDEF /* PLVLCProductConversionEffectCell.m in Sources */ = {isa = PBXBuildFile; fileRef = F1A1B2D42F51000100ABCDEF /* PLVLCProductConversionEffectCell.m */; };
@@ -1477,6 +1483,40 @@
 		FA688A15284DF9530099AEF7 /* PLVDownloadPresenter.m in Sources */ = {isa = PBXBuildFile; fileRef = FA688A13284DF9530099AEF7 /* PLVDownloadPresenter.m */; };
 		FA72053D2831F61A00EBE00E /* PLVLivePictureInPictureRestoreManager.m in Sources */ = {isa = PBXBuildFile; fileRef = FA72053B2831F5FE00EBE00E /* PLVLivePictureInPictureRestoreManager.m */; };
 		FA72053E2831F64300EBE00E /* PLVLivePictureInPictureRestoreManager.m in Sources */ = {isa = PBXBuildFile; fileRef = FA72053B2831F5FE00EBE00E /* PLVLivePictureInPictureRestoreManager.m */; };
+		03EB59B8E20EC67065111193 /* PLVCommentAtmosphere.m in Sources */ = {isa = PBXBuildFile; fileRef = F5F585953677429D2FBA45F6 /* PLVCommentAtmosphere.m */; };
+		E13AF5DCF1284A2AB5518ED2 /* PLVChatBehaviorReminder.m in Sources */ = {isa = PBXBuildFile; fileRef = F36DF1CF92304685A7494130 /* PLVChatBehaviorReminder.m */; };
+		202079E9B5BD5359AB58C03E /* PLVCommentAtmosphere.m in Sources */ = {isa = PBXBuildFile; fileRef = F5F585953677429D2FBA45F6 /* PLVCommentAtmosphere.m */; };
+		671870A2724147ABA671FCB3 /* PLVChatBehaviorReminder.m in Sources */ = {isa = PBXBuildFile; fileRef = F36DF1CF92304685A7494130 /* PLVChatBehaviorReminder.m */; };
+		437BAF39DECDA2321A820A28 /* PLVCommentAtmosphereView.m in Sources */ = {isa = PBXBuildFile; fileRef = 31EDEC13681DF43F1ECAABD7 /* PLVCommentAtmosphereView.m */; };
+		34C88019AAA54E64AECD4340 /* PLVChatBehaviorFooter.m in Sources */ = {isa = PBXBuildFile; fileRef = 981E689A0225452E8F967AED /* PLVChatBehaviorFooter.m */; };
+		519C34EE0C290E7858971BD7 /* PLVCommentAtmosphere.bundle in Resources */ = {isa = PBXBuildFile; fileRef = C7F3AD2DB584EC95E0E404B1 /* PLVCommentAtmosphere.bundle */; };
+		6F7B5EF6F0198784FE0E6AD6 /* PLVCommentAtmosphereView.m in Sources */ = {isa = PBXBuildFile; fileRef = 31EDEC13681DF43F1ECAABD7 /* PLVCommentAtmosphereView.m */; };
+		D329C503B2224BB8BC3B4305 /* PLVChatBehaviorFooter.m in Sources */ = {isa = PBXBuildFile; fileRef = 981E689A0225452E8F967AED /* PLVChatBehaviorFooter.m */; };
+		7F2013D8EFE43054730772D4 /* PLVCommentAtmosphere.bundle in Resources */ = {isa = PBXBuildFile; fileRef = C7F3AD2DB584EC95E0E404B1 /* PLVCommentAtmosphere.bundle */; };
+		DFA89D8E6FCABA67AFECBF93 /* PLVCommentAtmosphere.m in Sources */ = {isa = PBXBuildFile; fileRef = F5F585953677429D2FBA45F6 /* PLVCommentAtmosphere.m */; };
+		EF7FC163EB094FDDBE7F602F /* PLVChatBehaviorReminder.m in Sources */ = {isa = PBXBuildFile; fileRef = F36DF1CF92304685A7494130 /* PLVChatBehaviorReminder.m */; };
+		E40C1AF1A4DF662DA0F2E803 /* PLVCommentAtmosphere.m in Sources */ = {isa = PBXBuildFile; fileRef = F5F585953677429D2FBA45F6 /* PLVCommentAtmosphere.m */; };
+		95DC5F7FC9454A54A8F1F643 /* PLVChatBehaviorReminder.m in Sources */ = {isa = PBXBuildFile; fileRef = F36DF1CF92304685A7494130 /* PLVChatBehaviorReminder.m */; };
+		E7A4BD8E27755D3165DE966E /* PLVProductHotBannerController.m in Sources */ = {isa = PBXBuildFile; fileRef = 0D4409A7516675151CAD2332 /* PLVProductHotBannerController.m */; };
+		FA94CCAEDB732804F4BBEEE5 /* PLVProductHotBannerManager.m in Sources */ = {isa = PBXBuildFile; fileRef = 398E3836D66D9B663C94600E /* PLVProductHotBannerManager.m */; };
+		F9CE49110FCE2C69EFCC0746 /* PLVProductHotBannerView.m in Sources */ = {isa = PBXBuildFile; fileRef = A70610177701D8815CE398C8 /* PLVProductHotBannerView.m */; };
+		FBA4504B0F51A14EF80071B0 /* PLVProductHotBannerController.m in Sources */ = {isa = PBXBuildFile; fileRef = 0D4409A7516675151CAD2332 /* PLVProductHotBannerController.m */; };
+		4208784DE17F72C97DD645B6 /* PLVProductHotBannerManager.m in Sources */ = {isa = PBXBuildFile; fileRef = 398E3836D66D9B663C94600E /* PLVProductHotBannerManager.m */; };
+		E908D4B35EC34EC70F1B2C47 /* PLVProductHotBannerView.m in Sources */ = {isa = PBXBuildFile; fileRef = A70610177701D8815CE398C8 /* PLVProductHotBannerView.m */; };
+		EFC472D8BE680BB4BC603CB2 /* PLVProductHotBannerController.m in Sources */ = {isa = PBXBuildFile; fileRef = 0D4409A7516675151CAD2332 /* PLVProductHotBannerController.m */; };
+		F39AECC854D8DA1EE21A60AB /* PLVProductHotBannerManager.m in Sources */ = {isa = PBXBuildFile; fileRef = 398E3836D66D9B663C94600E /* PLVProductHotBannerManager.m */; };
+		1F42E4B4B9B8ED366E735965 /* PLVProductHotBannerView.m in Sources */ = {isa = PBXBuildFile; fileRef = A70610177701D8815CE398C8 /* PLVProductHotBannerView.m */; };
+		CAA0AFC7025A494758F06150 /* PLVECPIPPlaysetPopView.m in Sources */ = {isa = PBXBuildFile; fileRef = 04543E802D718B6400C1DAB4 /* PLVECPIPPlaysetPopView.m */; };
+		1F190D75E490DAB7353004A1 /* PLVLCMediaPipSet.m in Sources */ = {isa = PBXBuildFile; fileRef = 049F565A2D75C239003FC57A /* PLVLCMediaPipSet.m */; };
+		1B2032714BF1208B07240685 /* PLVSecureView.m in Sources */ = {isa = PBXBuildFile; fileRef = 04ED7BD92C75CFA800871940 /* PLVSecureView.m */; };
+		8B2218E570F0B94D88035924 /* PLVUserBadgeRenderer.m in Sources */ = {isa = PBXBuildFile; fileRef = 4685B04540DE05F8823B2992 /* PLVUserBadgeRenderer.m */; };
+		3999346A2B0FEC19865435AD /* PLVUserBadges.bundle in Resources */ = {isa = PBXBuildFile; fileRef = 71A8C03A3AAB1AE27D94D8B1 /* PLVUserBadges.bundle */; };
+		1CC4A3A19A3D0DDEBF9CA10F /* PLVUserBadgeRenderer.m in Sources */ = {isa = PBXBuildFile; fileRef = 4685B04540DE05F8823B2992 /* PLVUserBadgeRenderer.m */; };
+		3BC841FE75393C90FC0FC39B /* PLVUserBadges.bundle in Resources */ = {isa = PBXBuildFile; fileRef = 71A8C03A3AAB1AE27D94D8B1 /* PLVUserBadges.bundle */; };
+		B21FC4A839DD7E9592AC3008 /* PLVUserBadges.bundle in Resources */ = {isa = PBXBuildFile; fileRef = 71A8C03A3AAB1AE27D94D8B1 /* PLVUserBadges.bundle */; };
+		A27993302B7787B9A15DB700 /* PLVUserBadges.bundle in Resources */ = {isa = PBXBuildFile; fileRef = 71A8C03A3AAB1AE27D94D8B1 /* PLVUserBadges.bundle */; };
+		A70D37F6DF99A14E2EC53A25 /* PLVUserBadgeRenderer.m in Sources */ = {isa = PBXBuildFile; fileRef = 4685B04540DE05F8823B2992 /* PLVUserBadgeRenderer.m */; };
+		5B7424D5AFCA8E0F5A94BD9E /* PLVUserBadgeRenderer.m in Sources */ = {isa = PBXBuildFile; fileRef = 4685B04540DE05F8823B2992 /* PLVUserBadgeRenderer.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1522,6 +1562,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		B91A24559001000100000001 /* PLVTrialOccupiedAlertView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PLVTrialOccupiedAlertView.h; sourceTree = "<group>"; };
+		B91A24559001000100000002 /* PLVTrialOccupiedAlertView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PLVTrialOccupiedAlertView.m; sourceTree = "<group>"; };
 		00059B0D256F956A00495223 /* PLVLCChatroomViewModel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PLVLCChatroomViewModel.h; sourceTree = "<group>"; };
 		00059B0E256F956A00495223 /* PLVLCChatroomViewModel.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PLVLCChatroomViewModel.m; sourceTree = "<group>"; };
 		00059B102570AB8100495223 /* PLVECChatroomViewModel.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = PLVECChatroomViewModel.h; sourceTree = "<group>"; };
@@ -2575,6 +2617,8 @@
 		700664EC58706B370D316A0D /* Pods-business-liveScenes-liveScenesDemo-PolyvLiveScenesDemo.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-business-liveScenes-liveScenesDemo-PolyvLiveScenesDemo.release.xcconfig"; path = "Target Support Files/Pods-business-liveScenes-liveScenesDemo-PolyvLiveScenesDemo/Pods-business-liveScenes-liveScenesDemo-PolyvLiveScenesDemo.release.xcconfig"; sourceTree = "<group>"; };
 		73C006D09241FD00C1E9B663 /* Pods-business-liveScenes-liveScenesDemo-PolyvLiveHiClassDemo.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-business-liveScenes-liveScenesDemo-PolyvLiveHiClassDemo.debug.xcconfig"; path = "Target Support Files/Pods-business-liveScenes-liveScenesDemo-PolyvLiveHiClassDemo/Pods-business-liveScenes-liveScenesDemo-PolyvLiveHiClassDemo.debug.xcconfig"; sourceTree = "<group>"; };
 		7C40A7EF792D4F839D86A314 /* PLVPlaybackSeekIcon.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PLVPlaybackSeekIcon.h; sourceTree = "<group>"; };
+		78F3EB03F42C4F9D38D6B61A /* PLVSALinkMicCollectionViewLayout.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = PLVSALinkMicCollectionViewLayout.h; sourceTree = "<group>"; };
+		714E1CC13A4A20D7B823791B /* PLVSAMixWalkthrough.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = PLVSAMixWalkthrough.h; sourceTree = "<group>"; };
 		7C49AAB10C751E2B055EF928 /* Pods-business-PLVScreenShareExtension.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-business-PLVScreenShareExtension.debug.xcconfig"; path = "Target Support Files/Pods-business-PLVScreenShareExtension/Pods-business-PLVScreenShareExtension.debug.xcconfig"; sourceTree = "<group>"; };
 		8AE870B9FD4C41068B5D9619 /* PLVLCLandscapeLocalSystemMessageCell.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PLVLCLandscapeLocalSystemMessageCell.m; sourceTree = "<group>"; };
 		8F119EF2280D10A2008215FF /* PLVSABeautyFilterCollectionViewCell.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PLVSABeautyFilterCollectionViewCell.h; sourceTree = "<group>"; };
@@ -2714,6 +2758,8 @@
 		B7E91A022F5A000100000001 /* PLVPopupMenu.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = PLVPopupMenu.h; sourceTree = "<group>"; };
 		B7E91A022F5A000100000002 /* PLVPopupMenu.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = PLVPopupMenu.m; sourceTree = "<group>"; };
 		BD62321473924187A204E36F /* PLVLCLandscapeLocalSystemMessageCell.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PLVLCLandscapeLocalSystemMessageCell.h; sourceTree = "<group>"; };
+		AEBF905C8218243EB3716081 /* PLVSALinkMicCollectionViewLayout.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = PLVSALinkMicCollectionViewLayout.m; sourceTree = "<group>"; };
+		2C2DD4ACB804A140758F16F7 /* PLVSAMixWalkthrough.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = PLVSAMixWalkthrough.m; sourceTree = "<group>"; };
 		BF1A9C7F25525B62000AA79E /* PLVLiveWatchLoginController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PLVLiveWatchLoginController.h; sourceTree = "<group>"; };
 		BF1A9C8025525B62000AA79E /* PLVLiveWatchLoginController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PLVLiveWatchLoginController.m; sourceTree = "<group>"; };
 		BF574402255D204500283C2D /* PLVECNewMessageView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = PLVECNewMessageView.h; sourceTree = "<group>"; };
@@ -2764,6 +2810,24 @@
 		FA688A13284DF9530099AEF7 /* PLVDownloadPresenter.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PLVDownloadPresenter.m; sourceTree = "<group>"; };
 		FA72053A2831F5FE00EBE00E /* PLVLivePictureInPictureRestoreManager.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PLVLivePictureInPictureRestoreManager.h; sourceTree = "<group>"; };
 		FA72053B2831F5FE00EBE00E /* PLVLivePictureInPictureRestoreManager.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PLVLivePictureInPictureRestoreManager.m; sourceTree = "<group>"; };
+		31EDEC13681DF43F1ECAABD7 /* PLVCommentAtmosphereView.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = PLVCommentAtmosphereView.m; sourceTree = "<group>"; };
+		981E689A0225452E8F967AED /* PLVChatBehaviorFooter.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = PLVChatBehaviorFooter.m; sourceTree = "<group>"; };
+		61527012CCC457928B94B89B /* PLVCommentAtmosphere.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = PLVCommentAtmosphere.h; sourceTree = "<group>"; };
+		440C5891F67E469E98B8FD7E /* PLVChatBehaviorReminder.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = PLVChatBehaviorReminder.h; sourceTree = "<group>"; };
+		C7F3AD2DB584EC95E0E404B1 /* PLVCommentAtmosphere.bundle */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = "wrapper.plug-in"; name = PLVCommentAtmosphere.bundle; path = Resource/PLVCommentAtmosphere.bundle; sourceTree = "<group>"; };
+		E1E30D826DCAD05019330573 /* PLVCommentAtmosphereView.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = PLVCommentAtmosphereView.h; sourceTree = "<group>"; };
+		5FD0A983BFB241C381B91219 /* PLVChatBehaviorFooter.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = PLVChatBehaviorFooter.h; sourceTree = "<group>"; };
+		F5F585953677429D2FBA45F6 /* PLVCommentAtmosphere.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = PLVCommentAtmosphere.m; sourceTree = "<group>"; };
+		F36DF1CF92304685A7494130 /* PLVChatBehaviorReminder.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = PLVChatBehaviorReminder.m; sourceTree = "<group>"; };
+		FDED0FEC8504A20746A10D9B /* PLVProductHotBannerController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PLVProductHotBannerController.h; sourceTree = "<group>"; };
+		0D4409A7516675151CAD2332 /* PLVProductHotBannerController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PLVProductHotBannerController.m; sourceTree = "<group>"; };
+		6D0EFC33A832C03D1D4A87C6 /* PLVProductHotBannerManager.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PLVProductHotBannerManager.h; sourceTree = "<group>"; };
+		398E3836D66D9B663C94600E /* PLVProductHotBannerManager.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PLVProductHotBannerManager.m; sourceTree = "<group>"; };
+		07482CD56F983358E2A72BE7 /* PLVProductHotBannerView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PLVProductHotBannerView.h; sourceTree = "<group>"; };
+		A70610177701D8815CE398C8 /* PLVProductHotBannerView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PLVProductHotBannerView.m; sourceTree = "<group>"; };
+		4685B04540DE05F8823B2992 /* PLVUserBadgeRenderer.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = PLVUserBadgeRenderer.m; sourceTree = "<group>"; };
+		71A8C03A3AAB1AE27D94D8B1 /* PLVUserBadges.bundle */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = "wrapper.plug-in"; name = PLVUserBadges.bundle; path = Resource/PLVUserBadges.bundle; sourceTree = "<group>"; };
+		AE085DF523689D6F3ABBA42A /* PLVUserBadgeRenderer.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = PLVUserBadgeRenderer.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -3103,6 +3167,10 @@
 				005729A82660EACF0000784B /* PLVSALinkMicWindowCell.m */,
 				363AEC0027352B71008FEAB1 /* PLVSALinkMicWindowsSpeakerView.h */,
 				363AEC0127352B71008FEAB1 /* PLVSALinkMicWindowsSpeakerView.m */,
+				78F3EB03F42C4F9D38D6B61A /* PLVSALinkMicCollectionViewLayout.h */,
+				AEBF905C8218243EB3716081 /* PLVSALinkMicCollectionViewLayout.m */,
+				714E1CC13A4A20D7B823791B /* PLVSAMixWalkthrough.h */,
+				2C2DD4ACB804A140758F16F7 /* PLVSAMixWalkthrough.m */,
 			);
 			path = WindowsView;
 			sourceTree = "<group>";
@@ -3346,6 +3414,18 @@
 				00FC646B28518ACB00FBCB1C /* PLVChatroomPlaybackPresenter.h */,
 				00FC646C28518ACB00FBCB1C /* PLVChatroomPlaybackPresenter.m */,
 				006863022577270800E319EA /* Model */,
+				61527012CCC457928B94B89B /* PLVCommentAtmosphere.h */,
+				440C5891F67E469E98B8FD7E /* PLVChatBehaviorReminder.h */,
+				F5F585953677429D2FBA45F6 /* PLVCommentAtmosphere.m */,
+				F36DF1CF92304685A7494130 /* PLVChatBehaviorReminder.m */,
+				E1E30D826DCAD05019330573 /* PLVCommentAtmosphereView.h */,
+				5FD0A983BFB241C381B91219 /* PLVChatBehaviorFooter.h */,
+				31EDEC13681DF43F1ECAABD7 /* PLVCommentAtmosphereView.m */,
+				981E689A0225452E8F967AED /* PLVChatBehaviorFooter.m */,
+				C7F3AD2DB584EC95E0E404B1 /* PLVCommentAtmosphere.bundle */,
+				AE085DF523689D6F3ABBA42A /* PLVUserBadgeRenderer.h */,
+				4685B04540DE05F8823B2992 /* PLVUserBadgeRenderer.m */,
+				71A8C03A3AAB1AE27D94D8B1 /* PLVUserBadges.bundle */,
 			);
 			path = Chatroom;
 			sourceTree = "<group>";
@@ -4079,6 +4159,12 @@
 				364928CC287580CF00E3F2D1 /* PLVCommodityCardDetailView.h */,
 				364928CD287580CF00E3F2D1 /* PLVCommodityCardDetailView.m */,
 				36B632A0283492340036D32F /* Resource */,
+				FDED0FEC8504A20746A10D9B /* PLVProductHotBannerController.h */,
+				0D4409A7516675151CAD2332 /* PLVProductHotBannerController.m */,
+				6D0EFC33A832C03D1D4A87C6 /* PLVProductHotBannerManager.h */,
+				398E3836D66D9B663C94600E /* PLVProductHotBannerManager.m */,
+				07482CD56F983358E2A72BE7 /* PLVProductHotBannerView.h */,
+				A70610177701D8815CE398C8 /* PLVProductHotBannerView.m */,
 				6554BB132DA65A1E00AB85B8 /* PLVCommodityPushSmallCardView.h */,
 				6554BB142DA65A1E00AB85B8 /* PLVCommodityPushSmallCardView.m */,
 				653C74732E8A59AC00713AF7 /* PLVCommodityDetailPopupView.h */,
@@ -5131,11 +5217,21 @@
 			isa = PBXGroup;
 			children = (
 				A821702D0000000000000005 /* ComplianceReminder */,
+				B91A24559001000100000003 /* TrialLive */,
 				04BCE2F128A6305D00B07F04 /* ViewModel */,
 				6395DE29262074E1000D0A44 /* PLVStreamerPresenter.h */,
 				6395DE28262074E1000D0A44 /* PLVStreamerPresenter.m */,
 			);
 			path = Streamer;
+			sourceTree = "<group>";
+		};
+		B91A24559001000100000003 /* TrialLive */ = {
+			isa = PBXGroup;
+			children = (
+				B91A24559001000100000001 /* PLVTrialOccupiedAlertView.h */,
+				B91A24559001000100000002 /* PLVTrialOccupiedAlertView.m */,
+			);
+			path = TrialLive;
 			sourceTree = "<group>";
 		};
 		6395DE2C26209004000D0A44 /* LinkMic */ = {
@@ -6329,6 +6425,8 @@
 				36E8E0FE26DCD2FB00DAEE02 /* PLVEmoticons.bundle in Resources */,
 				005F17F1264BBB410093E874 /* WatchResource.bundle in Resources */,
 				36D19ED12AA6FA9600BB51C3 /* PLVLCLocalizable.bundle in Resources */,
+				519C34EE0C290E7858971BD7 /* PLVCommentAtmosphere.bundle in Resources */,
+				3999346A2B0FEC19865435AD /* PLVUserBadges.bundle in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -6348,6 +6446,7 @@
 				36BC1E5326F1F6DF00F747A4 /* PLVEmoticons.bundle in Resources */,
 				00DF0A812682052700305ECA /* Assets.xcassets in Resources */,
 				04B1D1D12791261E007894C5 /* PLVReward.bundle in Resources */,
+				B21FC4A839DD7E9592AC3008 /* PLVUserBadges.bundle in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -6387,6 +6486,7 @@
 				36D19ED72AA72F3700BB51C3 /* PLVSALocalizable.bundle in Resources */,
 				215D055D260589C100E86BEF /* PLVLSStatus.bundle in Resources */,
 				36B8B02E289A0B7000CA9DD4 /* PLVShare.bundle in Resources */,
+				3BC841FE75393C90FC0FC39B /* PLVUserBadges.bundle in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -6456,6 +6556,8 @@
 				67D700C52476807200429B55 /* WatchResource.bundle in Resources */,
 				00DF0B0F26830B5A00305ECA /* PolyvLiveHiClassDemo-Info.plist in Resources */,
 				36D19ED02AA6FA9600BB51C3 /* PLVLCLocalizable.bundle in Resources */,
+				7F2013D8EFE43054730772D4 /* PLVCommentAtmosphere.bundle in Resources */,
+				A27993302B7787B9A15DB700 /* PLVUserBadges.bundle in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -6547,6 +6649,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CAA0AFC7025A494758F06150 /* PLVECPIPPlaysetPopView.m in Sources */,
+				1F190D75E490DAB7353004A1 /* PLVLCMediaPipSet.m in Sources */,
+				1B2032714BF1208B07240685 /* PLVSecureView.m in Sources */,
+				EFC472D8BE680BB4BC603CB2 /* PLVProductHotBannerController.m in Sources */,
+				F39AECC854D8DA1EE21A60AB /* PLVProductHotBannerManager.m in Sources */,
+				1F42E4B4B9B8ED366E735965 /* PLVProductHotBannerView.m in Sources */,
 				362FD736287ED54200565032 /* PLVECCardPushButtonView.m in Sources */,
 				21D7E79629DFB3DA00F6BFF1 /* PLVECLinkMicCanvasView.m in Sources */,
 				005F174D264BBB410093E874 /* PLVLCLinkMicWindowsView.m in Sources */,
@@ -6872,6 +6980,11 @@
 				36E8E13726DCD2FB00DAEE02 /* PLVPreCollectionViewCell.m in Sources */,
 				36E8E11C26DCD2FB00DAEE02 /* PLVWebImageDecoder.m in Sources */,
 				005F17D9264BBB410093E874 /* PLVLCMediaAreaView.m in Sources */,
+				DFA89D8E6FCABA67AFECBF93 /* PLVCommentAtmosphere.m in Sources */,
+				EF7FC163EB094FDDBE7F602F /* PLVChatBehaviorReminder.m in Sources */,
+				6F7B5EF6F0198784FE0E6AD6 /* PLVCommentAtmosphereView.m in Sources */,
+				D329C503B2224BB8BC3B4305 /* PLVChatBehaviorFooter.m in Sources */,
+				1CC4A3A19A3D0DDEBF9CA10F /* PLVUserBadgeRenderer.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -6977,6 +7090,9 @@
 				04B1D1C12791261E007894C5 /* PLVGiveRewardGoodsButton.m in Sources */,
 				04B1D1C92791261E007894C5 /* PLVRewardSvgaView.m in Sources */,
 				04F72F5C2EB89A7600A9FAFE /* PLVKeyMomentsListView.m in Sources */,
+				E40C1AF1A4DF662DA0F2E803 /* PLVCommentAtmosphere.m in Sources */,
+				95DC5F7FC9454A54A8F1F643 /* PLVChatBehaviorReminder.m in Sources */,
+				5B7424D5AFCA8E0F5A94BD9E /* PLVUserBadgeRenderer.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -6984,8 +7100,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FBA4504B0F51A14EF80071B0 /* PLVProductHotBannerController.m in Sources */,
+				4208784DE17F72C97DD645B6 /* PLVProductHotBannerManager.m in Sources */,
+				E908D4B35EC34EC70F1B2C47 /* PLVProductHotBannerView.m in Sources */,
 				A821702D0000000000000006 /* PLVStreamerComplianceReminderManager.m in Sources */,
 				A821702D0000000000000007 /* PLVStreamerComplianceReminderViewController.m in Sources */,
+				B91A24559001000100000004 /* PLVTrialOccupiedAlertView.m in Sources */,
 				C0D3B00330F4000300000001 /* PLVCastClient.m in Sources */,
 				C0D3B00330F4000300000002 /* PLVLCUtils.m in Sources */,
 				C0D3B00330F4000300000003 /* PLVCastDeviceViewController.m in Sources */,
@@ -7328,6 +7448,11 @@
 				215D05262605896800E86BEF /* PLVLSCountDownView.m in Sources */,
 				656ED0282EBB26F800C0297F /* PLVSAAICardWidgetView.m in Sources */,
 				215D04892605875300E86BEF /* PLVRoomData.m in Sources */,
+				202079E9B5BD5359AB58C03E /* PLVCommentAtmosphere.m in Sources */,
+				671870A2724147ABA671FCB3 /* PLVChatBehaviorReminder.m in Sources */,
+				A70D37F6DF99A14E2EC53A25 /* PLVUserBadgeRenderer.m in Sources */,
+				EB1B654746E12B94BD771C3A /* PLVSALinkMicCollectionViewLayout.m in Sources */,
+				9272B3152A87C17FB5C047CC /* PLVSAMixWalkthrough.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -7344,8 +7469,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E7A4BD8E27755D3165DE966E /* PLVProductHotBannerController.m in Sources */,
+				FA94CCAEDB732804F4BBEEE5 /* PLVProductHotBannerManager.m in Sources */,
+				F9CE49110FCE2C69EFCC0746 /* PLVProductHotBannerView.m in Sources */,
 				A821702D0000000000000008 /* PLVStreamerComplianceReminderManager.m in Sources */,
 				A821702D0000000000000009 /* PLVStreamerComplianceReminderViewController.m in Sources */,
+				B91A24559001000100000005 /* PLVTrialOccupiedAlertView.m in Sources */,
 				C0DA00032EF0000100000003 /* PLVCheckVoiceWarningModel.m in Sources */,
 				C0DA00042EF0000100000004 /* PLVCheckVoiceWarningView.m in Sources */,
 				55E1130F2807C7ED0008548E /* PLVSABeautySwitch.m in Sources */,
@@ -7915,6 +8044,13 @@
 				6766B8B624C9801B0037B438 /* PLVLCMediaAreaView.m in Sources */,
 				656ED0292EBB26F800C0297F /* PLVSAAICardWidgetView.m in Sources */,
 				005F184E264BBC2D0093E874 /* PLVLSBaseMessageCell.m in Sources */,
+				03EB59B8E20EC67065111193 /* PLVCommentAtmosphere.m in Sources */,
+				E13AF5DCF1284A2AB5518ED2 /* PLVChatBehaviorReminder.m in Sources */,
+				437BAF39DECDA2321A820A28 /* PLVCommentAtmosphereView.m in Sources */,
+				34C88019AAA54E64AECD4340 /* PLVChatBehaviorFooter.m in Sources */,
+				8B2218E570F0B94D88035924 /* PLVUserBadgeRenderer.m in Sources */,
+				BE573FC90528CE8AEEA8B896 /* PLVSALinkMicCollectionViewLayout.m in Sources */,
+				3D77A971CA5DF2E58721F597 /* PLVSAMixWalkthrough.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

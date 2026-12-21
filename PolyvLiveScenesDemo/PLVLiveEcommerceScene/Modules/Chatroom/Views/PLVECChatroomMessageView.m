@@ -7,6 +7,7 @@
 //
 
 #import "PLVECChatroomMessageView.h"
+#import "PLVChatBehaviorFooter.h"
 #import "PLVECChatroomViewModel.h"
 #import "PLVECChatroomPlaybackViewModel.h"
 #import "PLVECChatroomAQMessageView.h"
@@ -51,6 +52,7 @@ PLVECChatroomPlaybackViewModelDelegate
 @property (nonatomic, strong) UIScrollView *scrollView;
 @property (nonatomic, strong) CAGradientLayer *gradientLayer;
 @property (nonatomic, strong) UITableView *tableView;
+@property (nonatomic, strong) PLVChatBehaviorFooter *behaviorFooter;
 @property (nonatomic, strong) PLVECChatroomAQMessageView *privateChatMessageView;
 @property (nonatomic, strong) PLVECNewMessageView *receiveNewMessageView;
 @property (nonatomic, strong) UIView *pageControlView;
@@ -93,6 +95,21 @@ PLVECChatroomPlaybackViewModelDelegate
             [self createPageControlView];
         }
         [self.tableViewBackgroundView addSubview:self.tableView];
+        if (roomData.videoType == PLVChannelVideoType_Live) {
+            PLVChatBehaviorReminder *reminder = [PLVECChatroomViewModel sharedViewModel].presenter.behaviorReminder;
+            self.behaviorFooter = [[PLVChatBehaviorFooter alloc]
+                initWithTableView:self.tableView
+              visibilityContainer:self.tableViewBackgroundView
+                         reminder:reminder
+                            style:PLVChatBehaviorFooterStyleEcommerce];
+            __weak typeof(self) weakSelf = self;
+            self.behaviorFooter.getChatVisible = ^BOOL {
+                return weakSelf &&
+                       weakSelf.enableChat &&
+                       weakSelf.messageViewType == PLVECChatroomMessageViewTypeNormal &&
+                       weakSelf.scrollView.contentOffset.x < 1;
+            };
+        }
         [self.tableViewBackgroundView addSubview:self.receiveNewMessageView];
         self.tableViewBackgroundView.layer.mask = self.gradientLayer;
         [self observeTableView];
@@ -125,9 +142,15 @@ PLVECChatroomPlaybackViewModelDelegate
     [self.scrollView setContentOffset:CGPointMake(contentOffsetX, 0) animated:NO];
     self.receiveNewMessageView.frame = CGRectMake(0, CGRectGetHeight(self.tableViewBackgroundView.frame) - 25, 86, 25);
     [PLVECChatroomViewModel sharedViewModel].tableViewWidth = self.tableView.frame.size.width;
+    [self.behaviorFooter update];
 }
 
 #pragma mark - [ Public Method ]
+
+- (void)setMessageViewType:(PLVECChatroomMessageViewType)messageViewType {
+    _messageViewType = messageViewType;
+    [self.behaviorFooter update];
+}
 
 - (void)setEnableChat:(BOOL)enableChat {
     _enableChat = enableChat;
@@ -147,6 +170,7 @@ PLVECChatroomPlaybackViewModelDelegate
         return;
     }
     _messageViewType = type;
+    [self.behaviorFooter update];
     CGFloat contentOffsetX = (type == PLVECChatroomMessageViewTypeAskQuestion && self.enableChat ? CGRectGetWidth(self.scrollView.bounds) : 0);
     [self.scrollView setContentOffset:CGPointMake(contentOffsetX, 0) animated:YES];
 }
@@ -237,8 +261,8 @@ PLVECChatroomPlaybackViewModelDelegate
 }
 
 - (void)scrollsToBottom {
-    CGFloat offsetY = self.tableView.contentSize.height - self.tableView.bounds.size.height;
-    offsetY = MAX(0, offsetY);
+    CGFloat offsetY = MAX(-self.tableView.adjustedContentInset.top,
+                         self.tableView.contentSize.height + self.tableView.adjustedContentInset.bottom - self.tableView.bounds.size.height);
     [self.tableView setContentOffset:CGPointMake(0.0, offsetY) animated:YES];
 }
 
@@ -599,6 +623,7 @@ PLVECChatroomPlaybackViewModelDelegate
 
 #pragma mark - UIScrollViewDelegate
 - (void)scrollViewDidScroll:(UIScrollView *)scrollView {
+    [self.behaviorFooter update];
     if ([scrollView isKindOfClass:UITableView.class]) {
         [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(trackLogAction) object:nil];
         [self performSelector:@selector(trackLogAction) withObject:nil afterDelay:1];

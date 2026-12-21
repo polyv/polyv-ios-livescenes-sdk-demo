@@ -281,6 +281,20 @@ PLVChannelClassManagerDelegate
     [self.rtcStreamerManager setupStreamQualityLevel:streamQualityLevel];
 }
 
+- (PLVTrialLiveStatusModel *)trialLiveStatus {
+    return self.rtcStreamerManager.trialLiveStatus;
+}
+
+- (PLVTrialLiveLimitReason)validateTrialVideoWidth:(NSInteger)width
+                                            height:(NSInteger)height
+                                       bitrateKbps:(NSInteger)bitrateKbps {
+    return [self.rtcStreamerManager validateTrialVideoWidth:width height:height bitrateKbps:bitrateKbps];
+}
+
+- (NSString *)trialLiveMessageForReason:(PLVTrialLiveLimitReason)reason {
+    return [self.rtcStreamerManager trialLiveMessageForReason:reason];
+}
+
 - (void)setupVideoQosPreference:(PLVBRTCVideoQosPreference)qosPreference {
     [self.rtcStreamerManager setupVideoQosPreference:qosPreference];
 }
@@ -929,6 +943,24 @@ PLVChannelClassManagerDelegate
     return self.rtcStreamerManager.videoQosPreference;
 }
 
+- (void)setAdaptiveLayoutEnabled:(BOOL)adaptiveLayoutEnabled {
+    _adaptiveLayoutEnabled = adaptiveLayoutEnabled;
+    _rtcStreamerManager.adaptiveLayoutEnabled = adaptiveLayoutEnabled;
+}
+
+- (void)setLayoutScene:(PLVRTCStreamerLayoutScene)layoutScene {
+    _layoutScene = layoutScene;
+    _rtcStreamerManager.layoutScene = layoutScene;
+}
+
+- (PLVRTCStreamerLayoutResult *)layoutResult { return self.rtcStreamerManager.layoutResult; }
+
+- (void)plvRTCStreamerManager:(PLVRTCStreamerManager *)manager didUpdateLayoutResult:(PLVRTCStreamerLayoutResult *)result {
+    if ([self.delegate respondsToSelector:@selector(plvStreamerPresenter:didUpdateLayoutResult:)]) {
+        [self.delegate plvStreamerPresenter:self didUpdateLayoutResult:result];
+    }
+}
+
 - (PLVRTCStreamerMixLayoutType)mixLayoutType {
     return self.rtcStreamerManager.mixLayoutType;
 }
@@ -1113,6 +1145,8 @@ PLVChannelClassManagerDelegate
         
         _rtcStreamerManager = [PLVRTCStreamerManager rtcStreamerManagerWithRTCType:self.rtcType channelId:self.channelId];
         _rtcStreamerManager.delegate = self;
+        _rtcStreamerManager.adaptiveLayoutEnabled = self.adaptiveLayoutEnabled;
+        _rtcStreamerManager.layoutScene = self.layoutScene;
         /// 屏幕共享设置
         [_rtcStreamerManager setupAppGroup:PLVStreamerPresenter_AppGroup rtcType:self.rtcType];
         _rtcStreamerManager.subscribeStreamFillMode = PLV_SafeIntegerForValue([PLVRoomDataManager sharedManager].roomData.menuInfo.mixStreamRenderMode) == PLVBRTCVideoViewFillMode_Fill ? PLVBRTCVideoViewFillMode_Fill : PLVBRTCVideoViewFillMode_Fit;
@@ -1301,7 +1335,7 @@ PLVChannelClassManagerDelegate
     }
 }
 
-- (void)updateMixUserList{
+- (NSArray<PLVRTCStreamerMixUser *> *)buildMixUsers {
     NSMutableArray * mixUserList = [[NSMutableArray alloc] init];
     for (PLVLinkMicOnlineUser * onlineUser in self.onlineUserArray) {
         if ([PLVFdUtil checkStringUseable:onlineUser.linkMicUserId]) {
@@ -1342,6 +1376,31 @@ PLVChannelClassManagerDelegate
         }
     }
     
+    return mixUserList.copy;
+}
+
+#if DEBUG
+- (NSArray<PLVRTCStreamerMixUser *> *)previewMixUsers {
+    NSArray *users = [PLVRTCStreamerLayoutCalculator visibleMixUsers:[self buildMixUsers]];
+    if (users.count) { return users; }
+
+    // 设备检测页尚无在线名单时，沿用 SDK 生成的本机占位 ID。
+    NSString *uid = self.layoutResult.items.firstObject.userRTCId;
+    if (!uid.length) { return @[]; }
+    PLVRTCStreamerMixUser *local = [PLVRTCStreamerMixUser new];
+    local.userRTCId = uid;
+    local.streamType = self.localOnlineUser.currentScreenShareOpen ?
+        PLVRTCStreamerMixUserStreamType_Screen : PLVRTCStreamerMixUserStreamType_Camera;
+    local.inputType = (local.streamType == PLVRTCStreamerMixUserStreamType_Screen || self.rtcStreamerManager.localCameraOpen) ?
+        PLVRTCStreamerMixUserInputType_AudioVideo : PLVRTCStreamerMixUserInputType_Audio;
+    local.renderMode = self.localPreviewViewFillMode == PLVBRTCVideoViewFillMode_Fill ?
+        PLVRTCStreamerMixUserRenderMode_Fill : PLVRTCStreamerMixUserRenderMode_FitBlackBase;
+    return @[local];
+}
+#endif
+
+- (void)updateMixUserList {
+    NSArray *mixUserList = [self buildMixUsers];
     if ([PLVFdUtil checkArrayUseable:mixUserList]) {
         [self.rtcStreamerManager setupMixUserList:mixUserList];
     }
@@ -3194,6 +3253,49 @@ PLVChannelClassManagerDelegate
     if (self.delegate &&
         [self.delegate respondsToSelector:@selector(plvStreamerPresenter:beautyProcessDidOccurError:)]) {
         [self.delegate plvStreamerPresenter:self beautyProcessDidOccurError:error];
+    }
+}
+
+- (void)plvRTCStreamerManager:(PLVRTCStreamerManager *)manager
+  trialLiveDidBlockWithReason:(PLVTrialLiveLimitReason)reason
+                       status:(nullable PLVTrialLiveStatusModel *)status
+                      message:(NSString *)message {
+    self.startPushStreamSuccessBlock = nil;
+    if (self.delegate &&
+        [self.delegate respondsToSelector:@selector(plvStreamerPresenter:trialLiveDidBlockWithReason:status:message:)]) {
+        [self.delegate plvStreamerPresenter:self trialLiveDidBlockWithReason:reason status:status message:message];
+    } else {
+        NSError *error = [self errorWithCode:PLVStreamerPresenterErrorCode_StartClassFailedNetError errorDescription:message];
+        [self callbackForDidOccurError:error];
+    }
+}
+
+- (void)plvRTCStreamerManager:(PLVRTCStreamerManager *)manager
+trialLiveDidRemindRemainingMinutes:(NSInteger)remainingMinutes
+            sessionMaxMinutes:(NSInteger)sessionMaxMinutes
+                      message:(NSString *)message {
+    if (self.delegate &&
+        [self.delegate respondsToSelector:@selector(plvStreamerPresenter:trialLiveDidRemindRemainingMinutes:sessionMaxMinutes:message:)]) {
+        [self.delegate plvStreamerPresenter:self
+         trialLiveDidRemindRemainingMinutes:remainingMinutes
+                          sessionMaxMinutes:sessionMaxMinutes
+                                    message:message];
+    }
+}
+
+- (void)plvRTCStreamerManager:(PLVRTCStreamerManager *)manager
+trialLiveDidReachLimitWithReason:(PLVTrialLiveLimitReason)reason
+                          status:(nullable PLVTrialLiveStatusModel *)status
+                         message:(NSString *)message {
+    self.startPushStreamSuccessBlock = nil;
+    if (self.delegate &&
+        [self.delegate respondsToSelector:@selector(plvStreamerPresenter:trialLiveDidReachLimitWithReason:status:message:)]) {
+        [self.delegate plvStreamerPresenter:self
+           trialLiveDidReachLimitWithReason:reason
+                                     status:status
+                                    message:message];
+    } else {
+        [self finishClass];
     }
 }
 

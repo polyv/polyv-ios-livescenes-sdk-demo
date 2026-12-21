@@ -328,6 +328,11 @@ PLVRoomDataManagerProtocol
 
 #pragma mark - Private Method
 
+- (void)setProductHotBannerView:(PLVProductHotBannerView *)productHotBannerView {
+    _productHotBannerView = productHotBannerView;
+    if (self.chatVctrl) { self.chatVctrl.productHotBannerView = productHotBannerView; }
+}
+
 - (void)updateChannelMenuInfo {
     PLVLiveVideoChannelMenuInfo *channelMenuInfo = [PLVRoomDataManager sharedManager].roomData.menuInfo;
     
@@ -396,6 +401,7 @@ PLVRoomDataManagerProtocol
         PLVLCChatViewController *vctrl = [[PLVLCChatViewController alloc] initWithLiveRoom:self.liveRoom];
         vctrl.delegate = self;
         self.chatVctrl = vctrl;
+        if (self.productHotBannerView) { vctrl.productHotBannerView = self.productHotBannerView; }
         [self.chatVctrl updatePlaybackViewModel:self.playbackViewModel];
         return vctrl;
     } else if (menuType == PLVLCLivePageMenuTypeQuiz) {

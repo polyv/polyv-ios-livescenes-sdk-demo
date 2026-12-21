@@ -812,3 +812,20 @@
 "保存图片失败" = "Failed to save picture";
 "请允许存储权限后再保存图片" = "Please grant storage permission before saving pictures";
 "保存图片所需的存储权限被拒绝，请到应用设置的权限管理中恢复" = "Storage permission denied to save image, please restore it in app permissions settings";
+
+// 聊天区行为提醒
+"来了" = "joined";
+"赞了" = "liked";
+"关注了主讲" = "followed the presenter";
+"聊天室重新连接成功" = "Chat successfully reconnected";
+
+// 商品热卖横幅
+"商品热卖横幅文案" = "Trending";
+"商品暂不可购买" = "This product is currently unavailable";
+"当前客户端暂不支持直接购买" = "Direct purchase is not supported in this app";
+
+/* 纯视频开播布局同步 */
+"右侧布局" = "Right layout";
+"横屏列表，竖屏悬浮" = "Landscape: list; portrait: floating";
+"展开右侧列表" = "Expand right list";
+"收起右侧列表" = "Collapse right list";

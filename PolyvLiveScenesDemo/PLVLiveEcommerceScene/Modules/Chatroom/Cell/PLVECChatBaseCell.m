@@ -1,3 +1,4 @@
+#import "PLVUserBadgeRenderer.h"
 //
 //  PLVECChatBaseCell.m
 //  PolyvLiveScenesDemo
@@ -19,6 +20,8 @@
     if (self) {
         self.backgroundColor = [UIColor clearColor];
         self.selectionStyle = UITableViewCellSelectionStyleNone;
+        __weak typeof(self) weakSelf = self;
+        [PLVUserBadgeRenderer observeChangesForView:self refresh:^{ [weakSelf updateWithModel:weakSelf.model cellWidth:weakSelf.cellWidth]; }];
         
         [self.contentView addSubview:self.bubbleView];
         [self.contentView addSubview:self.chatLabel];

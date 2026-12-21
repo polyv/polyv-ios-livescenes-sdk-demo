@@ -45,6 +45,9 @@ typedef NS_ENUM(NSUInteger, PLVECHomePageType) {
 /// 打开商品详情
 - (void)homePageView:(PLVECHomePageView *)homePageView didClickCommodityDetail:(PLVCommodityModel *)commodity;
 
+/// 横幅已完成点击校验和上报，跳转时不重复发送 PRODUCT_CLICK
+- (void)homePageView:(PLVECHomePageView *)homePageView didClickHotBannerCommodity:(PLVCommodityModel *)commodity;
+
 /// 打开商品讲解
 - (void)homePageView:(PLVECHomePageView *)homePageView didClickCommodityExplained:(PLVCommodityModel *)commodity;
 
@@ -238,6 +241,7 @@ updateSubtitleOriginal:(PLVPlaybackSubtitleModel * _Nullable)originalSubtitle
 - (void)updateMoreButtonDataArray:(NSArray *)dataArray;
 
 - (void)showInScreen:(BOOL)show;
+- (void)setProductHotBannerPageVisible:(BOOL)visible;
 
 /// 更新抽奖插件信息
 /// @param dataArray 抽奖插件数据

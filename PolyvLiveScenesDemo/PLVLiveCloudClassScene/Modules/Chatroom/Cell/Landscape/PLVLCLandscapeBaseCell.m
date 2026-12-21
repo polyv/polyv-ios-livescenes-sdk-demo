@@ -1,3 +1,5 @@
+#import "PLVRoomDataManager.h"
+#import "PLVUserBadgeRenderer.h"
 //
 //  PLVLCLandscapeBaseCell.m
 //  PolyvLiveScenesDemo
@@ -18,6 +20,8 @@
     if (self) {
         self.backgroundColor = [UIColor clearColor];
         self.selectionStyle = UITableViewCellSelectionStyleNone;
+        __weak typeof(self) weakSelf = self;
+        [PLVUserBadgeRenderer observeChangesForView:self refresh:^{ [weakSelf updateWithModel:weakSelf.model loginUserId:[PLVRoomDataManager sharedManager].roomData.roomUser.viewerId cellWidth:weakSelf.cellWidth]; }];
         
         [self.contentView addSubview:self.bubbleView];
         

@@ -217,7 +217,7 @@
 - (void)setProductHotEffectConfig {
     // 是否开启产品热卖特效
     PLVLiveVideoChannelMenuInfo *menuInfo = [PLVRoomDataManager sharedManager].roomData.menuInfo;
-    self.hotSaleTipView.hidden = !self.productHotEffectEnabled;
+    self.hotSaleTipView.hidden = !(self.productHotEffectEnabled && self.clickTimes > 0);
     if (self.productHotEffectEnabled) {
         _normalProductTips = PLV_SafeStringForDictKey(menuInfo.productHotEffectTips, @"normalProductTips");
         _financeProductTips = PLV_SafeStringForDictKey(menuInfo.productHotEffectTips, @"financeProductTips");
@@ -468,6 +468,7 @@
     self.needShow = YES;
     self.clickTimes = 0;
     self.unincreaseTimes = 0;
+    self.hotSaleTipView.hidden = YES;
     self.clickProductId = model.productId;
     self.productDescLabel.text = model.productDesc;
     self.jumpButton.hidden = YES;
@@ -684,7 +685,11 @@
         self.unincreaseTimes = self.clickTimes;
         self.clickTimes = PLV_SafeIntegerForDictKey(dict, @"times");
         plv_dispatch_main_async_safe(^{
-            [self startTipTitleLabelAnimate];
+            self.hotSaleTipView.hidden = !(self.productHotEffectEnabled && self.clickTimes > 0);
+            if (!self.hotSaleTipView.hidden) {
+                [self startTipTitleLabelAnimate];
+            }
+            [self setNeedsLayout];
         })
     }
 }

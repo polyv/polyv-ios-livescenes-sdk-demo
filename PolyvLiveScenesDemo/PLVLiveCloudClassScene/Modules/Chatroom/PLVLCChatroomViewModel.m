@@ -59,6 +59,7 @@ PLVChatroomPresenterProtocol // common层聊天室Presenter协议
 @property (nonatomic, strong) NSMutableArray <PLVChatUser *> *loginUserArray;
 /// 当前时间段内是否发生当前用户的登录事件
 @property (nonatomic, assign) BOOL isMyselfLogin;
+@property (nonatomic, strong) PLVChatUser *selfLoginSnapshot;
 /// 商品点击消息聚合计时器，间隔2秒触发一次
 @property (nonatomic, strong) NSTimer *productClickTimer;
 /// 暂未展示的商品点击消息数组
@@ -995,6 +996,7 @@ static const NSUInteger PLVLCProductClickNicknameMaxLength = 5;
     PLVChatUser *user = [[PLVChatUser alloc] initWithUserInfo:userDict];
     BOOL isLoginUser = [self isLoginUser:user.userId];
     if (isLoginUser) {
+        self.selfLoginSnapshot = user;
         self.isMyselfLogin = YES;
     } else {
         dispatch_semaphore_wait(_loginArrayLock, DISPATCH_TIME_FOREVER);
@@ -1006,7 +1008,7 @@ static const NSUInteger PLVLCProductClickNicknameMaxLength = 5;
 - (void)loginTimerAction {
     if (self.isMyselfLogin) {
         self.isMyselfLogin = NO;
-        [self notifyDelegatesForLoginUsers:nil];
+        [self notifyDelegatesForLoginUsers:@[self.selfLoginSnapshot]];
     } else {
         if ([self.loginUserArray count] >= 10) {
             NSArray *loginUserArray = [self.loginUserArray copy];
@@ -1223,6 +1225,7 @@ static const NSUInteger PLVLCProductClickNicknameMaxLength = 5;
 
     PLVChatUser *chatUser = [[PLVChatUser alloc] init];
     chatUser.userName = effectMessage.nickName;
+    chatUser.userLevels = effectMessage.userLevels;
     chatUser.userId = [NSString stringWithFormat:@"conversion_%@", effectMessage.nickName];
 
     PLVChatModel *chatModel = [[PLVChatModel alloc] init];
@@ -1251,7 +1254,7 @@ static const NSUInteger PLVLCProductClickNicknameMaxLength = 5;
         return;
     }
     NSString *effectMessage = [self productClickEffectMessageWithChatModel:chatModel];
-    [self notifyDelegatesProductClickEffectMessage:effectMessage];
+    [self notifyDelegatesProductClickEffectMessage:effectMessage userLevels:((PLVMessageEffectMessage *)chatModel.message).userLevels];
     [self cacheProductClickMessage:chatModel];
 }
 
@@ -1378,21 +1381,21 @@ static const NSUInteger PLVLCProductClickNicknameMaxLength = 5;
     return [self productClickSummaryChatModelWithPayload:[summaryPayload copy] displayNickName:mergedNameText];
 }
 
-- (void)notifyDelegatesSignInSuccessWithNickname:(NSString *)nickname {
+- (void)notifyDelegatesSignInSuccessWithNickname:(NSString *)nickname userLevels:(NSArray<PLVUserLevel *> *)userLevels {
     if (![PLVFdUtil checkStringUseable:nickname]) {
         return;
     }
     dispatch_async(multicastQueue, ^{
-        [self->multicastDelegate chatroomManager_signInSuccessWithNickname:nickname];
+        [self->multicastDelegate chatroomManager_signInSuccessWithNickname:nickname userLevels:userLevels];
     });
 }
 
-- (void)notifyDelegatesProductClickEffectMessage:(NSString *)message {
+- (void)notifyDelegatesProductClickEffectMessage:(NSString *)message userLevels:(NSArray<PLVUserLevel *> *)userLevels {
     if (![PLVFdUtil checkStringUseable:message]) {
         return;
     }
     dispatch_async(multicastQueue, ^{
-        [self->multicastDelegate chatroomManager_productClickEffectMessage:message];
+        [self->multicastDelegate chatroomManager_productClickEffectMessage:message userLevels:userLevels];
     });
 }
 
@@ -1411,6 +1414,7 @@ static const NSUInteger PLVLCProductClickNicknameMaxLength = 5;
     if (![jsonDict isKindOfClass:[NSDictionary class]]) {
         return;
     }
+    [self handleAdditionalUserEffectWithEventName:subEvent data:jsonDict];
     if ([subEvent isEqualToString:@"LOGIN"]) {   // someone logged in chatroom
         [self loginEvent:jsonDict];
     } else if ([subEvent isEqualToString:@"REWARD"]) {
@@ -1424,7 +1428,7 @@ static const NSUInteger PLVLCProductClickNicknameMaxLength = 5;
         if (![PLVFdUtil checkStringUseable:nickname]) {
             nickname = PLV_SafeStringForDictKey(jsonDict, @"nickName");
         }
-        [self notifyDelegatesSignInSuccessWithNickname:nickname];
+        [self notifyDelegatesSignInSuccessWithNickname:nickname userLevels:[PLVUserLevel levelsWithValue:jsonDict[@"userLevels"]]];
     }
 }
 
@@ -1440,6 +1444,7 @@ static const NSUInteger PLVLCProductClickNicknameMaxLength = 5;
     if (![jsonDict isKindOfClass:[NSDictionary class]]) {
         return;
     }
+    [self handleAdditionalUserEffectWithEventName:subEvent ?: event data:jsonDict];
     
     if ([event isEqualToString:PLVSocketCardPush_newsPush_key]) {
         NSString *newsPushEvent = PLV_SafeStringForDictKey(jsonDict, @"EVENT");
@@ -1456,7 +1461,7 @@ static const NSUInteger PLVLCProductClickNicknameMaxLength = 5;
         if (![PLVFdUtil checkStringUseable:nickname]) {
             nickname = PLV_SafeStringForDictKey(jsonDict, @"nickName");
         }
-        [self notifyDelegatesSignInSuccessWithNickname:nickname];
+        [self notifyDelegatesSignInSuccessWithNickname:nickname userLevels:[PLVUserLevel levelsWithValue:jsonDict[@"userLevels"]]];
     }
 }
 
@@ -1690,7 +1695,32 @@ static const NSUInteger PLVLCProductClickNicknameMaxLength = 5;
     if ([PLVFdUtil checkStringUseable:message.productId]) {
         payload[@"productId"] = message.productId;
     }
+    payload[@"userLevels"] = [message.userLevels valueForKey:@"dictionaryRepresentation"];
     return [payload copy];
+}
+
+- (void)handleAdditionalUserEffectWithEventName:(NSString *)eventName data:(NSDictionary *)data {
+    NSString *event = [PLV_SafeStringForDictKey(data, @"EVENT") uppercaseString] ?: eventName.uppercaseString;
+    PLVLiveVideoChannelMessageEffect *setting = [PLVRoomDataManager sharedManager].roomData.menuInfo.effect;
+    NSMutableArray<PLVMessageEffectMessage *> *effects = [NSMutableArray array];
+    if ([event isEqualToString:@"LIKES"] && setting.likeEffectEnabled && setting.likeEffectTip.length) {
+        NSDictionary *user = PLV_SafeDictionaryForDictKey(data, @"user");
+        PLVMessageEffectMessage *message = [PLVMessageEffectMessage messageWithEventName:@"LIKES" data:user];
+        if (message.nickName.length) { message.content = [message contentWithTemplate:setting.likeEffectTip]; [effects addObject:message]; }
+    } else if ([event isEqualToString:@"PRODUCT_BUY_TIMES"] && setting.productEffectEnabled && setting.orderProductEffectTip.length) {
+        for (id entry in PLV_SafeArraryForDictKey(data, @"list")) {
+            if (![entry isKindOfClass:NSDictionary.class]) { continue; }
+            NSDictionary *info = PLV_SafeDictionaryForDictKey(entry, @"info");
+            NSMutableDictionary *payload = [info mutableCopy] ?: [NSMutableDictionary dictionary];
+            payload[@"nick"] = entry[@"nick"] ?: @"";
+            payload[@"userLevels"] = entry[@"userLevels"] ?: @[];
+            PLVMessageEffectMessage *message = [PLVMessageEffectMessage messageWithEventName:@"ORDER_PRODUCT" data:payload];
+            if (message.nickName.length) { message.content = [message contentWithTemplate:setting.orderProductEffectTip]; [effects addObject:message]; }
+        }
+    }
+    for (PLVMessageEffectMessage *message in effects) {
+        dispatch_async(multicastQueue, ^{ [self->multicastDelegate chatroomManager_additionalUserEffect:message]; });
+    }
 }
 
 @end

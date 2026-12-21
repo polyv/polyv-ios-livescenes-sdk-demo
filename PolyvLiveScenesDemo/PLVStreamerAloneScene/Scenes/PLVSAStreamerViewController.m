@@ -17,6 +17,10 @@
 
 // UI
 #import "PLVSALinkMicAreaView.h"
+#import "PLVSALinkMicWindowsView.h"
+#if DEBUG
+#import "PLVSAMixWalkthrough.h"
+#endif
 #import "PLVSAShadowMaskView.h"
 #import "PLVSAStreamerSettingView.h"
 #import "PLVSACountDownView.h"
@@ -43,6 +47,7 @@
 #import "PLVStreamerPresenter.h"
 #import "PLVBeautyViewModel.h"
 #import "PLVStreamerComplianceReminderManager.h"
+#import "PLVTrialOccupiedAlertView.h"
 
 // 依赖库
 #import <PLVLiveScenesSDK/PLVLiveScenesSDK.h>
@@ -130,6 +135,9 @@ UIDocumentPickerDelegate
 @property (nonatomic, strong) PLVSALinkMicAreaView *linkMicAreaView; // 连麦视图
 @property (nonatomic, strong) PLVSAShadowMaskView *shadowMaskView; // 渐变遮罩视图
 @property (nonatomic, strong) PLVSAStreamerSettingView *settingView; // 开播前的设置页
+#if DEBUG
+@property (nonatomic, strong) PLVSAMixWalkthrough *mixWalkthrough;
+#endif
 @property (nonatomic, strong) PLVSACountDownView *countDownView; // 准备开播的倒计时页
 @property (nonatomic, strong) PLVSAStreamerHomeView *homeView; // 开播中的推流页
 @property (nonatomic, strong) PLVSAStreamerFinishView *finishView; // 结束开播的结束页
@@ -195,6 +203,20 @@ UIDocumentPickerDelegate
     
     [self setupUI];
     [self setupModule];
+#if DEBUG
+    if (self.viewerType == PLVRoomUserTypeTeacher && ![PLVRoomDataManager sharedManager].roomData.isOnlyAudio) {
+        self.mixWalkthrough = [[PLVSAMixWalkthrough alloc] initWithFrame:self.view.bounds];
+        __weak PLVStreamerPresenter *presenter = self.streamerPresenter;
+        self.mixWalkthrough.mixUsersProvider = ^NSArray<PLVRTCStreamerMixUser *> *{
+            return [presenter previewMixUsers] ?: @[];
+        };
+        self.mixWalkthrough.adaptiveLayoutEnabled = presenter.adaptiveLayoutEnabled;
+        self.mixWalkthrough.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        self.mixWalkthrough.settings = _settingView;
+        [self.view addSubview:self.mixWalkthrough];
+        self.linkMicAreaView.windowsView.walkthrough = self.mixWalkthrough;
+    }
+#endif
     [self syncAllowRaiseHandStateOnInit];
     [self setupNotification];
     [self preapareStartClass];
@@ -205,7 +227,6 @@ UIDocumentPickerDelegate
     [super viewWillLayoutSubviews];
     
     [self getEdgeInset];
-    
     self.linkMicAreaView.frame = self.view.bounds;
     self.shadowMaskView.frame = self.view.bounds;
     
@@ -230,14 +251,14 @@ UIDocumentPickerDelegate
 #pragma mark - [ Override ]
 
 - (BOOL)shouldAutorotate {
-    return !self.streamerPresenter.classStarted && _settingView.canAutorotate; // 只允许 未开播时在'设置页'使用'横竖屏按钮'设置屏幕旋转
+    return !self.streamerPresenter.classStarted && self.viewState == PLVSAStreamerViewStateBeforeSteam && _settingView.canAutorotate; // 只允许 未开播时在'设置页'使用'横竖屏按钮'设置屏幕旋转
 }
 
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations {
     if (self.streamerPresenter.classStarted) { // 开播后 返回开播前设置好的屏幕方向
         return [PLVSAUtils sharedUtils].interfaceOrientationMask;
     } else { // 未开播 允许所有方向
-        if (_settingView.canAutorotate) {
+        if (self.viewState == PLVSAStreamerViewStateBeforeSteam && _settingView.canAutorotate) {
             return UIInterfaceOrientationMaskAll;
         } else {
             return [PLVSAUtils sharedUtils].interfaceOrientationMask;
@@ -436,15 +457,12 @@ UIDocumentPickerDelegate
         _countDownView = [[PLVSACountDownView alloc] init];
         __weak typeof(self) weakSelf = self;
         _countDownView.countDownCompletedHandler = ^{ // 结束倒计时
-            // 开始上课
+            // 开始上课（异步试用校验与推流启动成功后，在 pushStreamStartedDidChanged 回调内切入直播态并落盘）
             int resultCode = [weakSelf.streamerPresenter startClass];
             if (resultCode < 0) {
+                [weakSelf restoreToBeforeStreamState];
                 [PLVSAUtils showToastWithMessage:[NSString stringWithFormat:PLVLocalizedString(@"上课错误 %d"),resultCode] inView:weakSelf.view];
             }
-            // 更新界面UI
-            [weakSelf updateViewState:PLVSAStreamerViewStateSteaming];
-            // 保存当前上课数据
-            [weakSelf saveChannelStreamInfo];
         };
     }
     return _countDownView;
@@ -556,6 +574,9 @@ UIDocumentPickerDelegate
     // 初始化推流模块
     self.streamerPresenter = [[PLVStreamerPresenter alloc] init];
     self.streamerPresenter.delegate = self;
+    BOOL teacher = self.viewerType == PLVRoomUserTypeTeacher;
+    self.streamerPresenter.adaptiveLayoutEnabled = teacher;
+    self.streamerPresenter.layoutScene = teacher ? PLVRTCStreamerLayoutSceneAlone : PLVRTCStreamerLayoutSceneLegacy;
     self.streamerPresenter.preRenderContainer = self.linkMicAreaView;
     
     PLVRoomData *roomData = [PLVRoomDataManager sharedManager].roomData;
@@ -658,8 +679,14 @@ UIDocumentPickerDelegate
         return;
     }
     self.viewState = viewState;
+#if DEBUG
+    self.mixWalkthrough.settings = nil;
+#endif
     
-    if (_settingView && _settingView.superview) {
+    if (self.viewState == PLVSAStreamerViewStateBeginSteam) {
+        // 倒计时与开播异步校验阶段仅隐藏设置页，拦截或失败时可无损回退
+        _settingView.hidden = YES;
+    } else if (_settingView && _settingView.superview) {
         [_settingView removeFromSuperview];
         _settingView = nil;
     }
@@ -677,7 +704,10 @@ UIDocumentPickerDelegate
     }
     
     if (self.viewState == PLVSAStreamerViewStateBeginSteam) {
-        // 直播准备
+        // 离开设备检测页时就挂载讲师布局，倒计时期间也需要正确的画布坐标。
+        if (self.viewerType == PLVRoomUserTypeTeacher) {
+            [self.linkMicAreaView reloadLinkMicUserWindows];
+        }
         [self.view addSubview:self.countDownView];
         [self.view bringSubviewToFront:self.checkVoiceWarningView];
         [self.countDownView startCountDown];
@@ -691,10 +721,51 @@ UIDocumentPickerDelegate
         [self.linkMicAreaView reloadLinkMicUserWindows];
     } else if (self.viewState == PLVSAStreamerViewStateFinishSteam) {
         // 直播结束
+#if DEBUG
+        self.linkMicAreaView.windowsView.walkthrough = nil;
+        [self.mixWalkthrough removeFromSuperview];
+        self.mixWalkthrough = nil;
+#endif
         [self.linkMicAreaView clear];
         [self.view addSubview:self.finishView];
         [self.view bringSubviewToFront:self.checkVoiceWarningView];
     }
+#if DEBUG
+    if (self.mixWalkthrough) { [self.view bringSubviewToFront:self.mixWalkthrough]; }
+#endif
+}
+
+/// 开播前校验拦截或启动失败时，回退至开播前设置页（保留既有配置）
+- (void)restoreToBeforeStreamState {
+    if (self.streamerPresenter.pushStreamStarted ||
+        self.streamerPresenter.classStarted ||
+        self.viewState == PLVSAStreamerViewStateFinishSteam) {
+        return;
+    }
+    self.viewState = PLVSAStreamerViewStateBeforeSteam;
+    if (self.viewerType == PLVRoomUserTypeTeacher) {
+        [self.linkMicAreaView reloadLinkMicUserWindows];
+    }
+    if (_countDownView && _countDownView.superview) {
+        [_countDownView removeFromSuperview];
+        _countDownView = nil;
+    }
+    if (_homeView && _homeView.superview) {
+        [_homeView removeFromSuperview];
+        _homeView = nil;
+    }
+    if (_settingView) {
+        _settingView.hidden = NO;
+        if (!_settingView.superview) {
+            [self.view insertSubview:_settingView belowSubview:self.checkVoiceWarningView];
+        }
+    } else {
+        [self.view insertSubview:self.settingView belowSubview:self.checkVoiceWarningView];
+    }
+#if DEBUG
+    self.mixWalkthrough.settings = _settingView;
+    if (self.mixWalkthrough) { [self.view bringSubviewToFront:self.mixWalkthrough]; }
+#endif
 }
 
 - (void)setupHomeView { // home不使用懒加载，是为了避免在回调中提前初始化
@@ -900,6 +971,11 @@ UIDocumentPickerDelegate
 }
 
 - (void)startClass { // 在此处理推流正式开始的UI更新
+    if (self.viewState != PLVSAStreamerViewStateSteaming &&
+        self.viewState != PLVSAStreamerViewStateFinishSteam) {
+        [self updateViewState:PLVSAStreamerViewStateSteaming];
+        [self saveChannelStreamInfo];
+    }
     [self.homeView startClass:YES];
     PLVRoomData *roomData = [PLVRoomDataManager sharedManager].roomData;
     if (roomData.linkmicNewStrategyEnabled && self.viewerType == PLVRoomUserTypeTeacher && roomData.interactNumLimit > 0) {
@@ -1346,6 +1422,20 @@ linkMicOnlineUserListRefresh:(NSArray <PLVLinkMicOnlineUser *>*)onlineUserArray 
     }
 }
 
+/// '是否推流已开始' 发生变化
+- (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter
+   pushStreamStartedDidChanged:(BOOL)pushStreamStarted {
+    if (pushStreamStarted) {
+        plv_dispatch_main_async_safe(^{
+            if (self.viewState != PLVSAStreamerViewStateSteaming &&
+                self.viewState != PLVSAStreamerViewStateFinishSteam) {
+                [self updateViewState:PLVSAStreamerViewStateSteaming];
+                [self saveChannelStreamInfo];
+            }
+        });
+    }
+}
+
 /// '是否上课已开始' 发生变化
 - (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter
       classStartedDidChanged:(BOOL)classStarted
@@ -1380,6 +1470,20 @@ currentReconnectingThisTimeDuration:(NSInteger)reconnectingThisTimeDuration{
 - (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter
          sessionIdDidChanged:(NSString *)sessionId{
     [PLVRoomDataManager sharedManager].roomData.sessionId = sessionId;
+}
+
+- (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter didUpdateLayoutResult:(PLVRTCStreamerLayoutResult *)result {
+#if DEBUG
+    self.mixWalkthrough.adaptiveLayoutEnabled = presenter.adaptiveLayoutEnabled;
+#endif
+    NSString *urlString = presenter.mixLayoutBackgroundImageUrl;
+    NSURL *backgroundURL = [PLVFdUtil checkStringUseable:urlString] ? [NSURL URLWithString:urlString] : nil;
+    [self.linkMicAreaView.windowsView applyLayoutResult:result
+                                   backgroundImageURL:backgroundURL
+                                      fitsLocalCamera:presenter.localPreviewViewFillMode == PLVBRTCVideoViewFillMode_Fit];
+    PLVMixLayoutType type = [PLVRoomData mixLayoutTypeWithStreamerMixLayoutType:result.layoutType];
+    [_settingView.mixLayoutSheet updateMixLayoutType:type];
+    [_homeView.mixLayoutSheet updateMixLayoutType:type];
 }
 
 - (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter updateMixLayoutDidOccurError:(PLVRTCStreamerMixLayoutType)type {
@@ -1473,6 +1577,11 @@ localUserCameraShouldShowChanged:(BOOL)currentCameraShouldShow {
                didOccurError:(NSError *)error
                fullErrorCode:(NSString *)fullErrorCodeString {
     NSString * message = @"";
+    if (self.viewState == PLVSAStreamerViewStateBeginSteam &&
+        !self.streamerPresenter.pushStreamStarted &&
+        !self.streamerPresenter.classStarted) {
+        [self restoreToBeforeStreamState];
+    }
     if (error.code == PLVStreamerPresenterErrorCode_StartClassFailedEmitFailed) {
         message = PLVLocalizedString(@"上课错误");
     }else if (error.code == PLVStreamerPresenterErrorCode_StartClassFailedNetError){
@@ -1494,6 +1603,11 @@ localUserCameraShouldShowChanged:(BOOL)currentCameraShouldShow {
     }
     message = [message stringByAppendingFormat:@" code:%@",fullErrorCodeString];
     
+    if (self.viewState == PLVSAStreamerViewStateBeginSteam &&
+        !self.streamerPresenter.pushStreamStarted &&
+        !self.streamerPresenter.classStarted) {
+        [self restoreToBeforeStreamState];
+    }
     if (error.code == PLVStreamerPresenterErrorCode_StartClassFailedEmitFailed) {
         [PLVSAUtils showAlertWithMessage:[NSString stringWithFormat:PLVLocalizedString(@"检测到%@，是否结束直播"), message] cancelActionTitle:PLVLocalizedString(@"继续直播") cancelActionBlock:nil confirmActionTitle:PLVLocalizedString(@"结束直播") confirmActionBlock:^{
             [self logout];
@@ -1535,6 +1649,55 @@ localUserCameraShouldShowChanged:(BOOL)currentCameraShouldShow {
         NSString *errorDes = error.userInfo[NSLocalizedDescriptionKey];
         [PLVSAUtils showToastInHomeVCWithMessage:errorDes];
     }
+}
+
+- (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter
+ trialLiveDidBlockWithReason:(PLVTrialLiveLimitReason)reason
+                      status:(nullable PLVTrialLiveStatusModel *)status
+                     message:(NSString *)message {
+    plv_dispatch_main_async_safe(^{
+        if (!self.streamerPresenter.pushStreamStarted &&
+            !self.streamerPresenter.classStarted &&
+            self.viewState != PLVSAStreamerViewStateBeforeSteam) {
+            [self restoreToBeforeStreamState];
+        }
+        if (reason == PLVTrialLiveLimitReason_ResolutionExceeded ||
+            reason == PLVTrialLiveLimitReason_BitrateExceeded) {
+            PLVResolutionType actualResolution = [PLVRoomData resolutionTypeWithStreamQuality:self.streamerPresenter.streamQuality];
+            [self.settingView synchResolutionType:actualResolution
+                               streamQualityLevel:self.streamerPresenter.streamQualityLevel];
+        }
+        if (reason == PLVTrialLiveLimitReason_ConcurrentSessions) {
+            [PLVTrialOccupiedAlertView showWithStatus:status inView:self.view];
+        } else if ([PLVFdUtil checkStringUseable:message]) {
+            [PLVSAUtils showToastWithMessage:message inView:self.view afterDelay:3.0];
+        }
+    });
+}
+
+- (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter
+trialLiveDidRemindRemainingMinutes:(NSInteger)remainingMinutes
+           sessionMaxMinutes:(NSInteger)sessionMaxMinutes
+                     message:(NSString *)message {
+    plv_dispatch_main_async_safe(^{
+        if ([PLVFdUtil checkStringUseable:message]) {
+            [PLVSAUtils showToastWithMessage:message inView:self.view afterDelay:4.0];
+        }
+    });
+}
+
+- (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter
+trialLiveDidReachLimitWithReason:(PLVTrialLiveLimitReason)reason
+                          status:(nullable PLVTrialLiveStatusModel *)status
+                         message:(NSString *)message {
+    plv_dispatch_main_async_safe(^{
+        if (self.viewState != PLVSAStreamerViewStateFinishSteam) {
+            [self finishClass];
+        }
+        if ([PLVFdUtil checkStringUseable:message]) {
+            [PLVSAUtils showToastWithMessage:message inView:self.view afterDelay:4.0];
+        }
+    });
 }
 
 #pragma mark PLVSALinkMicAreaViewDelegate
@@ -1605,6 +1768,9 @@ localUserCameraShouldShowChanged:(BOOL)currentCameraShouldShow {
 }
 
 - (void)startLiveWithResolutionType:(PLVResolutionType)type {
+    if (self.viewState != PLVSAStreamerViewStateBeforeSteam) {
+        return;
+    }
     PLVBLinkMicStreamQuality streamQuality = [PLVRoomData streamQualityWithResolutionType:type];
     [self.streamerPresenter setupStreamScale:[self streamScaleForCurrentOrientation]];
     if ([PLVFdUtil checkStringUseable:self.settingView.defaultQualityLevel]) {
@@ -1657,9 +1823,10 @@ localUserCameraShouldShowChanged:(BOOL)currentCameraShouldShow {
 }
 
 - (void)streamerSettingViewMixLayoutButtonClickWithMixLayoutType:(PLVMixLayoutType)type {
+    if (self.viewerType != PLVRoomUserTypeTeacher) { return; }
     PLVRTCStreamerMixLayoutType mixLayoutType = [PLVRoomData streamerMixLayoutTypeWithMixLayoutType:type];
     [self.streamerPresenter setupMixLayoutType:mixLayoutType];
-    [self saveSelectedMixLayoutType:type];
+    [self saveSelectedMixLayoutType:[PLVRoomData mixLayoutTypeWithStreamerMixLayoutType:self.streamerPresenter.mixLayoutType]];
 }
 
 - (void)streamerSettingViewMixLayoutButtonClickWithBackgroundColor:(PLVMixLayoutBackgroundColor)colorType {
@@ -1961,9 +2128,10 @@ localUserCameraShouldShowChanged:(BOOL)currentCameraShouldShow {
 }
 
 - (void)streamerHomeView:(PLVSAStreamerHomeView *)homeView didChangeMixLayoutType:(PLVMixLayoutType)type {
+    if (self.viewerType != PLVRoomUserTypeTeacher) { return; }
     PLVRTCStreamerMixLayoutType streamerMixLayout = [PLVRoomData streamerMixLayoutTypeWithMixLayoutType:type];
     [self.streamerPresenter setupMixLayoutType:streamerMixLayout];
-    [self saveSelectedMixLayoutType:type];
+    [self saveSelectedMixLayoutType:[PLVRoomData mixLayoutTypeWithStreamerMixLayoutType:self.streamerPresenter.mixLayoutType]];
 }
 
 - (void)streamerHomeView:(PLVSAStreamerHomeView *)homeView didChangeMixLayoutBackgroundColor:(PLVMixLayoutBackgroundColor)colorType {

@@ -8,6 +8,7 @@
 
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
+#import <PLVLiveScenesSDK/PLVUserLevel.h>
 #import "PLVRoomUser.h"
 #import "PLVLinkMicOnlineUser.h"
 #import "PLVLinkMicWaitUser.h"
@@ -15,6 +16,9 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @interface PLVChatUser : NSObject
+
+/// 服务端顺序的会员等级快照，不作为身份或权限判断依据。
+@property (nonatomic, copy) NSArray<PLVUserLevel *> *userLevels;
 
 /// 是否被禁言
 @property (nonatomic, assign) BOOL banned;
@@ -70,6 +74,9 @@ NS_ASSUME_NONNULL_BEGIN
 + (PLVChatUser *)chatUserFromPlaybackMsgUser:(PLVPlaybackMsgUser *)playbackMsgUser;
 
 + (PLVChatUser *)copyUser:(PLVChatUser *)user;
+
+/// 只接收同一用户的 LOGIN 资料；缺省等级清空，已有消息快照不受影响。
+- (PLVChatUser *)userByApplyingLoginInfo:(NSDictionary *)userInfo;
 
 - (NSString *)getDisplayNickname:(BOOL)hide loginUserId:(NSString *)loginUserId;
 

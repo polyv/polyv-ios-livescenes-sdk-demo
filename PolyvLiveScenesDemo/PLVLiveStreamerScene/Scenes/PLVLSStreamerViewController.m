@@ -50,6 +50,7 @@
 #import "PLVMemberPresenter.h"
 #import "PLVBeautyViewModel.h"
 #import "PLVStreamerComplianceReminderManager.h"
+#import "PLVTrialOccupiedAlertView.h"
 
 // 依赖库
 #import <PLVLiveScenesSDK/PLVLiveScenesSDK.h>
@@ -1912,6 +1913,47 @@ PLVLSChatroomViewModelProtocol
             self.showMicTipsTimeInterval = [[NSDate date] timeIntervalSince1970];
         }
     }
+}
+
+- (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter
+ trialLiveDidBlockWithReason:(PLVTrialLiveLimitReason)reason
+                      status:(nullable PLVTrialLiveStatusModel *)status
+                     message:(NSString *)message {
+    plv_dispatch_main_async_safe(^{
+        if (!self.streamerPresenter.pushStreamStarted && !self.streamerPresenter.classStarted) {
+            [self.statusAreaView startPushButtonEnable:YES];
+        }
+        if (reason == PLVTrialLiveLimitReason_ConcurrentSessions) {
+            [PLVTrialOccupiedAlertView showWithStatus:status inView:self.view];
+        } else if ([PLVFdUtil checkStringUseable:message]) {
+            [PLVLSUtils showToastWithMessage:message inView:self.view afterDelay:3.0];
+        }
+    });
+}
+
+- (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter
+trialLiveDidRemindRemainingMinutes:(NSInteger)remainingMinutes
+           sessionMaxMinutes:(NSInteger)sessionMaxMinutes
+                     message:(NSString *)message {
+    plv_dispatch_main_async_safe(^{
+        if ([PLVFdUtil checkStringUseable:message]) {
+            [PLVLSUtils showToastWithMessage:message inView:self.view afterDelay:4.0];
+        }
+    });
+}
+
+- (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter
+trialLiveDidReachLimitWithReason:(PLVTrialLiveLimitReason)reason
+                          status:(nullable PLVTrialLiveStatusModel *)status
+                         message:(NSString *)message {
+    plv_dispatch_main_async_safe(^{
+        if (self.streamerPresenter.pushStreamStarted || self.streamerPresenter.classStarted) {
+            [self finishClass];
+        }
+        if ([PLVFdUtil checkStringUseable:message]) {
+            [PLVLSUtils showToastWithMessage:message inView:self.view afterDelay:4.0];
+        }
+    });
 }
 
 - (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter beautyDidInitWithResult:(int)result {

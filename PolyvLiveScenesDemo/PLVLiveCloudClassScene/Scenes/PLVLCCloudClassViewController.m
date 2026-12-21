@@ -25,8 +25,11 @@
 #import "PLVLCLivePageMenuAreaView.h"
 #import "PLVLCLiveRoomPlayerSkinView.h"
 #import "PLVLCChatLandscapeView.h"
+#import "PLVCommentAtmosphereView.h"
 #import "PLVRewardDisplayManager.h"
 #import "PLVCommodityPushSmallCardView.h"
+#import "PLVProductHotBannerView.h"
+#import <PLVModel/PLVModel.h>
 #import "PLVBaseNavigationController.h"
 #import "PLVCommodityDetailViewController.h"
 #import "PLVCommodityCardDetailView.h"
@@ -139,12 +142,15 @@ PLVLiveRealTimeSubtitleHandlerDelegate
 @property (nonatomic, strong) PLVCommodityDetailPopupView *commodityDetailPopupView; // 商品详情弹出页视图
 
 @property (nonatomic, strong) PLVLCChatLandscapeView *chatLandscapeView;     // 横屏聊天区
+@property (nonatomic, weak) PLVCommentAtmosphereView *fullscreenCommentAtmosphereView;
 @property (nonatomic, strong) PLVLCLiveRoomPlayerSkinView * liveRoomSkinView;// 横屏频道皮肤
 @property (nonatomic, strong) PLVLCOnlineListSheet *onlineListSheet;
 @property (nonatomic, strong) PLVLCMediaPipSet *pipPopSet;  // 小窗播放交互控制
 
 @property (nonatomic, strong) PLVKeyMomentsListView *keyMomentsListView;  // 精彩看点列表视图
 
+@property (nonatomic, strong) PLVProductHotBannerManager *productHotBannerManager;
+@property (nonatomic, strong) PLVProductHotBannerView *productHotBannerView;
 @property (nonatomic, assign) BOOL inBackground;
 @property (nonatomic, assign) BOOL enableSysScreenShot;
 
@@ -203,6 +209,14 @@ PLVLiveRealTimeSubtitleHandlerDelegate
     [super viewDidLoad];
     [UIApplication sharedApplication].statusBarStyle = UIStatusBarStyleLightContent;
     
+    self.productHotBannerManager = [[PLVProductHotBannerManager alloc] initWithRoomData:[PLVRoomDataManager sharedManager].roomData];
+    self.productHotBannerView = [[PLVProductHotBannerView alloc] initWithManager:self.productHotBannerManager];
+    __weak typeof(self) weakSelf = self;
+    self.productHotBannerView.didSelectProduct = ^(PLVCommodityModel *product) {
+        if ([product.productType isEqualToString:@"position"]) {
+            [weakSelf PLVCommodityPushSmallCardViewDidShowJobDetail:[product plv_modelToJSONObject]];
+        } else { [weakSelf handleProductClickWithCommodity:product reportClick:NO]; }
+    };
     [self setupModule];
     [self setupUI];
 }
@@ -215,6 +229,7 @@ PLVLiveRealTimeSubtitleHandlerDelegate
 
 -(void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
+    [self.productHotBannerManager setPageVisible:YES];
     if (self.navigationController) {
         self.navigationController.navigationBarHidden = YES;
     }
@@ -329,7 +344,13 @@ PLVLiveRealTimeSubtitleHandlerDelegate
     [self.chatLandscapeView updatePlaybackViewModel:self.playbackViewModel];
 }
 
+- (void)viewWillDisappear:(BOOL)animated {
+    [super viewWillDisappear:animated];
+    [self.productHotBannerManager setPageVisible:NO];
+}
+
 - (void)releaseCurrenrController {
+    [self.productHotBannerManager destroy];
     [PLVRoomLoginClient logout];
     [[PLVSocketManager sharedManager] logout];
     [[NSNotificationCenter defaultCenter] removeObserver:self];
@@ -554,7 +575,30 @@ PLVLiveRealTimeSubtitleHandlerDelegate
     // 商品详情弹窗为全屏覆盖层，需在本轮布局收敛后同步容器尺寸，避免横竖屏切换时错位
     self.commodityDetailPopupView.frame = self.view.bounds;
     
+    [self updateCommentAtmosphereForFullScreen:fullScreen];
     self.fullScreenDifferent = NO;
+}
+
+- (void)updateCommentAtmosphereForFullScreen:(BOOL)fullScreen {
+    PLVCommentAtmosphereView *atmosphereView = self.menuAreaView.chatVctrl.commentAtmosphereView;
+    if (self.fullscreenCommentAtmosphereView && self.fullscreenCommentAtmosphereView != atmosphereView) {
+        [self.fullscreenCommentAtmosphereView removeFromSuperview];
+    }
+    if (!fullScreen) {
+        [self.menuAreaView.chatVctrl restoreCommentAtmosphereLayout];
+        self.fullscreenCommentAtmosphereView = nil;
+        return;
+    }
+    if (!atmosphereView) { self.fullscreenCommentAtmosphereView = nil; return; }
+    // Keep the card outside the landscape chat's layer mask, which fades out its top edge.
+    CGRect chatFrame = self.chatLandscapeView.frame;
+    CGFloat cardHeight = 26;
+    CGFloat originY = MAX(self.view.safeAreaInsets.top + 12, CGRectGetMinY(chatFrame) - cardHeight - 12);
+    atmosphereView.showsBackgroundMask = NO;
+    atmosphereView.hidden = self.chatLandscapeView.hidden;
+    [atmosphereView moveToSuperview:self.view frame:CGRectMake(CGRectGetMinX(chatFrame), originY, CGRectGetWidth(chatFrame), cardHeight)];
+    [self.view insertSubview:atmosphereView aboveSubview:self.chatLandscapeView];
+    self.fullscreenCommentAtmosphereView = atmosphereView;
 }
 
 - (void)refreshLiveRoomPlayerSkinViewUIInfo{
@@ -583,6 +627,7 @@ PLVLiveRealTimeSubtitleHandlerDelegate
 }
 
 - (void)exitCurrentControllerWithCompletion:(void(^)(void))completion {
+    [self.productHotBannerManager destroy];
     [self.menuAreaView leaveLiveRoom];
     [PLVRoomLoginClient logout];
     [[PLVSocketManager sharedManager] logout];
@@ -903,6 +948,7 @@ PLVLiveRealTimeSubtitleHandlerDelegate
     if (!_menuAreaView) {
         _menuAreaView = [[PLVLCLivePageMenuAreaView alloc] initWithLiveRoom:self];
         _menuAreaView.delegate = self;
+        _menuAreaView.productHotBannerView = self.productHotBannerView;
     }
     return _menuAreaView;
 }
@@ -1760,6 +1806,8 @@ PLVLiveRealTimeSubtitleHandlerDelegate
         if ([PLVLCBasePlayerSkinView checkView:self.mediaAreaView.floatView canBeHandlerForTouchPoint:point onSkinView:skinView]){
             /// 横屏时，判断触摸事件是否应由 ‘媒体悬浮视图’ 处理
             return YES;
+        }else if ([PLVLCBasePlayerSkinView checkView:self.fullscreenCommentAtmosphereView canBeHandlerForTouchPoint:point onSkinView:skinView]) {
+            return YES;
         }else if ([PLVLCBasePlayerSkinView checkView:self.chatLandscapeView canBeHandlerForTouchPoint:point onSkinView:skinView]) {
             /// 横屏聊天室 显示时，判断触摸事件是否应由 ‘聊天室’ 处理
             return YES;
@@ -1945,6 +1993,7 @@ PLVLiveRealTimeSubtitleHandlerDelegate
     } else {
         self.chatLandscapeView.hidden = YES;
     }
+    self.fullscreenCommentAtmosphereView.hidden = self.chatLandscapeView.hidden;
     
     /// 弹窗提醒
     NSString *tip = showDanmu ? PLVLocalizedString(@"已开启弹幕") : PLVLocalizedString(@"已关闭弹幕");
@@ -2318,7 +2367,11 @@ PLVLiveRealTimeSubtitleHandlerDelegate
 #pragma mark  PLVCommodityPushSmallCardViewDelegate
 
 - (void)PLVCommodityPushSmallCardViewDidClickCommodityDetail:(PLVCommodityModel *)commodity {
-    [self.pushView sendProductClickedEvent:commodity];
+    [self handleProductClickWithCommodity:commodity reportClick:YES];
+}
+
+- (void)handleProductClickWithCommodity:(PLVCommodityModel *)commodity reportClick:(BOOL)reportClick {
+    if (reportClick) { [self.pushView sendProductClickedEvent:commodity]; }
     if ([commodity.buyType isEqualToString:@"inner"]) { /// 直接购买
     } else if ([commodity.buyType isEqualToString:@"link"]) { /// 外链购买
         if (![PLVFdUtil checkStringUseable:commodity.formattedLink]) {

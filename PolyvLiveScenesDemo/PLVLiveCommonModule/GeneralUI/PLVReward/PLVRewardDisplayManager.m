@@ -88,7 +88,11 @@ static const NSInteger PLVSvgaRailNum = 1;
 
 
 #pragma mark - [ Public Methods ]
-- (void)addGoodsShowWithModel:(PLVRewardGoodsModel *)model goodsNum:(NSInteger)num personName:(NSString *)peopleName{
+- (void)addGoodsShowWithModel:(PLVRewardGoodsModel *)model goodsNum:(NSInteger)num personName:(NSString *)peopleName {
+    [self addGoodsShowWithModel:model goodsNum:num personName:peopleName userLevels:@[]];
+}
+
+- (void)addGoodsShowWithModel:(PLVRewardGoodsModel *)model goodsNum:(NSInteger)num personName:(NSString *)peopleName userLevels:(NSArray<PLVUserLevel *> *)userLevels {
     if (!self.superView || ![self.superView isKindOfClass:UIView.class]) { return; }
     
     // 横幅
@@ -96,6 +100,7 @@ static const NSInteger PLVSvgaRailNum = 1;
     displayTask.model = model;
     displayTask.goodsNum = num;
     displayTask.personName = peopleName;
+    displayTask.userLevels = [PLVUserLevel levelsWithValue:userLevels];
     displayTask.superView = self.superView;
     displayTask.fullScreenShow = (self.liveType == PLVRewardDisplayManagerTypeEC);
     

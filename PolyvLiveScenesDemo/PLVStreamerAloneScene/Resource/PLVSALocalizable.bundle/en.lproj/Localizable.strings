@@ -242,3 +242,11 @@
 "高" = "High";
 "小" = "S";
 "大" = "L";
+
+"同时开播场次已达上限" = "Simultaneous live session limit reached";
+"当前账号同时开播已达 %ld 场。请结束部分直播后重试，或联系对应商务申请开通。" = "The account has reached its limit of %ld simultaneous live sessions. End some sessions and retry, or contact your sales representative.";
+"如需增加同时开播场次，请联系对应商务申请开通。" = "To increase your simultaneous session limit, please contact your sales representative.";
+"正在直播的频道（%lu）" = "Channels currently live (%lu)";
+"频道名称" = "Channel name";
+"频道号" = "Channel ID";
+"知道了" = "Got it";

@@ -194,6 +194,7 @@ PLVECRealTimeSubtitleManagerDelegate
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
+    [self.homePageView setProductHotBannerPageVisible:YES];
     [UIApplication sharedApplication].statusBarStyle = UIStatusBarStyleLightContent;
     // 播放器 / 连麦 / 跑马灯 与 insertSubview 已在 viewWillLayoutSubviews 中按有效 scrollView.bounds 处理，避免 secure 根视图下 viewWillAppear 时宽度为 0。
     [self relayoutPlayerViewIfNeeded];
@@ -206,6 +207,8 @@ PLVECRealTimeSubtitleManagerDelegate
 }
 
 - (void)viewWillDisappear:(BOOL)animated {
+    [super viewWillDisappear:animated];
+    [self.homePageView setProductHotBannerPageVisible:NO];
     [UIApplication sharedApplication].statusBarStyle = UIStatusBarStyleDefault;
     if ([PLVECFloatingWindow sharedInstance].hidden && ![PLVLivePictureInPictureManager sharedInstance].pictureInPictureActive) {
         [self.playerVC mute];
@@ -397,7 +400,11 @@ PLVECRealTimeSubtitleManagerDelegate
 }
 
 - (void)handleProductClickWithCommodityModel:(PLVCommodityModel *)commodity {
-    [self.homePageView reportProductClickedEvent:commodity];
+    [self handleProductClickWithCommodityModel:commodity reportClick:YES];
+}
+
+- (void)handleProductClickWithCommodityModel:(PLVCommodityModel *)commodity reportClick:(BOOL)reportClick {
+    if (reportClick) { [self.homePageView reportProductClickedEvent:commodity]; }
     if ([commodity.buyType isEqualToString:@"inner"]) { /// 直接购买
     } else if ([commodity.buyType isEqualToString:@"link"]) { /// 外链购买
         if (![PLVFdUtil checkStringUseable:commodity.formattedLink]) {
@@ -1229,6 +1236,10 @@ PLVECRealTimeSubtitleManagerDelegate
 
 - (void)homePageView:(PLVECHomePageView *)homePageView didClickCommodityDetail:(PLVCommodityModel *)commodity {
     [self handleProductClickWithCommodityModel:commodity];
+}
+
+- (void)homePageView:(PLVECHomePageView *)homePageView didClickHotBannerCommodity:(PLVCommodityModel *)commodity {
+    [self handleProductClickWithCommodityModel:commodity reportClick:NO];
 }
 
 - (void)homePageView:(PLVECHomePageView *)homePageView didClickCommodityExplained:(PLVCommodityModel *)commodity {

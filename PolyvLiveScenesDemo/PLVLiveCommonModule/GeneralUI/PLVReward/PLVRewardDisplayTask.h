@@ -8,6 +8,7 @@
 
 #import <Foundation/Foundation.h>
 #import "PLVRewardGoodsModel.h"
+#import <PLVLiveScenesSDK/PLVUserLevel.h>
 #import <UIKit/UIKit.h>
 
 NS_ASSUME_NONNULL_BEGIN
@@ -27,6 +28,7 @@ typedef void (^PLVRewardDisplayViewWillDeallocBlock)(NSInteger index);
 @property (nonatomic, assign) NSInteger goodsNum;
 @property (nonatomic, strong) NSString * personName;
 @property (nonatomic, assign) BOOL fullScreenShow;
+@property (nonatomic, copy) NSArray<PLVUserLevel *> *userLevels;
 
 /// 即将销毁回调
 @property (nonatomic, strong) PLVRewardDisplayViewWillDeallocBlock willDeallocBlock;

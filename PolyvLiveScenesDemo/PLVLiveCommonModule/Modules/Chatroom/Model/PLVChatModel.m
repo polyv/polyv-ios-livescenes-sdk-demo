@@ -7,9 +7,15 @@
 //
 
 #import "PLVChatModel.h"
+#import "PLVUserBadgeRenderer.h"
 #import <PLVLiveScenesSDK/PLVLiveScenesSDK.h>
 
+@interface PLVChatModel ()
+@property (nonatomic, assign) NSUInteger badgeCacheVersion;
+@end
+
 @implementation PLVChatModel
+@synthesize attributeString = _attributeString, landscapeAttributeString = _landscapeAttributeString, cellHeightForH = _cellHeightForH, cellHeightForV = _cellHeightForV;
 
 #pragma mark - [ Public Method ]
 
@@ -224,5 +230,24 @@
     return hash;
 }
 
+
+- (void)refreshBadgeCacheIfNeeded {
+    NSUInteger version = [PLVUserBadgeRenderer cacheVersion];
+    if (_badgeCacheVersion != version) {
+        _badgeCacheVersion = version;
+        _attributeString = nil;
+        _landscapeAttributeString = nil;
+        _cellHeightForH = 0;
+        _cellHeightForV = 0;
+    }
+}
+- (NSMutableAttributedString *)attributeString { [self refreshBadgeCacheIfNeeded]; return _attributeString; }
+- (NSMutableAttributedString *)landscapeAttributeString { [self refreshBadgeCacheIfNeeded]; return _landscapeAttributeString; }
+- (CGFloat)cellHeightForH { [self refreshBadgeCacheIfNeeded]; return _cellHeightForH; }
+- (CGFloat)cellHeightForV { [self refreshBadgeCacheIfNeeded]; return _cellHeightForV; }
+- (void)setAttributeString:(NSMutableAttributedString *)value { [self refreshBadgeCacheIfNeeded]; _attributeString = value; }
+- (void)setLandscapeAttributeString:(NSMutableAttributedString *)value { [self refreshBadgeCacheIfNeeded]; _landscapeAttributeString = value; }
+- (void)setCellHeightForH:(CGFloat)value { [self refreshBadgeCacheIfNeeded]; _cellHeightForH = value; }
+- (void)setCellHeightForV:(CGFloat)value { [self refreshBadgeCacheIfNeeded]; _cellHeightForV = value; }
 
 @end

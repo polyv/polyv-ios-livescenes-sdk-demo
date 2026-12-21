@@ -40,6 +40,7 @@ PLVLCLivePageMenuType PLVLCMenuTypeWithMenuTypeString(NSString *menuString);
 
 /// 互动聊天页，退出直播时需要clearResource，切换全屏时需要提取聊天室的点赞Button
 @property (nonatomic, strong) PLVLCChatViewController *chatVctrl;
+@property (nonatomic, strong, nullable) PLVProductHotBannerView *productHotBannerView;
 
 /// 是否包含边买边看商品库菜单
 @property (nonatomic, assign, readonly) BOOL showCommodityMenu;

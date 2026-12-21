@@ -119,7 +119,10 @@
 }
 
 - (void)updateOnlineUserCount:(NSInteger)onlineUserCount {
-    self.layoutSwitchButton.hidden = (onlineUserCount <= 1);
+    PLVRoomData *roomData = [PLVRoomDataManager sharedManager].roomData;
+    BOOL teacherEnabled = roomData.roomUser.viewerType == PLVRoomUserTypeTeacher &&
+        roomData.showMixLayoutButtonEnabled && roomData.appStartMultiplexingLayoutEnabled;
+    self.layoutSwitchButton.hidden = onlineUserCount <= 1 || (!self.isGuest && !teacherEnabled);
 }
 
 - (void)updateLinkMicButtonStatus:(PLVSAToolbarLinkMicButtonStatus)status {
@@ -192,6 +195,13 @@
         _layoutSwitchButton.hidden = YES;
         [_layoutSwitchButton setImage:[PLVSAUtils imageForToolbarResource:@"plvsa_toolbar_btn_speaker_switch"] forState:UIControlStateNormal];
         [_layoutSwitchButton setImage:[PLVSAUtils imageForToolbarResource:@"plvsa_toolbar_btn_tiled_switch"] forState:UIControlStateSelected];
+        if (!self.isGuest) {
+            UIImage *image = [PLVSAUtils imageForToolbarResource:@"plvsa_toolbar_btn_tiled_switch"];
+            [_layoutSwitchButton setImage:image forState:UIControlStateNormal];
+            [_layoutSwitchButton setImage:image forState:UIControlStateSelected];
+            [_layoutSwitchButton setImage:image forState:UIControlStateHighlighted];
+            _layoutSwitchButton.adjustsImageWhenHighlighted = NO;
+        }
         [_layoutSwitchButton addTarget:self action:@selector(layoutSwitchButtonAction) forControlEvents:UIControlEventTouchUpInside];
         _layoutSwitchButton.hidden = YES;
     }
@@ -297,7 +307,7 @@
 }
 
 - (void)layoutSwitchButtonAction {
-    self.layoutSwitchButton.selected = !self.layoutSwitchButton.isSelected;
+    self.layoutSwitchButton.selected = self.isGuest ? !self.layoutSwitchButton.isSelected : NO;
     if (self.delegate &&
         [self.delegate respondsToSelector:@selector(toolbarAreaViewDidLinkMicLayoutSwitchButton:layoutSwitchButtonSelected:)]) {
         [self.delegate toolbarAreaViewDidLinkMicLayoutSwitchButton:self layoutSwitchButtonSelected:self.layoutSwitchButton.isSelected];

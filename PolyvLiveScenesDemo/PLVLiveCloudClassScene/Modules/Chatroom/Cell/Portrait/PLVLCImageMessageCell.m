@@ -51,7 +51,7 @@
     }
     
     CGFloat originX = self.nickLabel.frame.origin.x;
-    CGFloat originY =  self.nickLabel.frame.origin.y + 20;
+    CGFloat originY =  CGRectGetMaxY(self.nickLabel.frame) + 5;
     
     CGSize imageViewSize = [PLVLCImageMessageCell calculateImageViewSizeWithMessage:self.model.message];
     self.chatImageView.frame = CGRectMake(originX, originY, imageViewSize.width, imageViewSize.height);
@@ -132,7 +132,7 @@
         return 0;
     }
     
-    CGFloat originY = 28.0; // 64 为气泡初始y值
+    CGFloat originY = 13.0 + [PLVLCMessageCell nicknameHeightWithUser:model.user cellWidth:cellWidth]; // 64 为气泡初始y值
     CGSize imageViewSize = [PLVLCImageMessageCell calculateImageViewSizeWithMessage:model.message];
     return originY + imageViewSize.height + 16; // 16为气泡底部外间距
 }

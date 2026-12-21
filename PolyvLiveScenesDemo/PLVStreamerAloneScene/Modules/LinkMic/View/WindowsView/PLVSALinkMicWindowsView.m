@@ -7,12 +7,18 @@
 //
 
 #import "PLVSALinkMicWindowsView.h"
+#import "PLVSALinkMicCollectionViewLayout.h"
+#if DEBUG
+#import "PLVSAMixWalkthrough.h"
+#endif
 #import "PLVSALinkMicCanvasView.h"
 #import "PLVSALinkMicWindowCell.h"
 #import "PLVSALinkMicGuideView.h"
 #import "PLVSALinkMicWindowsSpeakerView.h"
 #import "PLVSALinkMicSpeakerPlaceholderView.h"
 #import "PLVSALinkMicPreviewView.h"
+#import <PLVFoundationSDK/PLVColorUtil.h>
+#import <SDWebImage/UIImageView+WebCache.h>
 
 // 模块
 #import "PLVLinkMicOnlineUser+SA.h"
@@ -50,6 +56,18 @@ PLVSALinkMicPreviewViewDelegate
 @property (nonatomic, copy) NSString *fullScreenUserId; // 全屏用户的Id
 @property (nonatomic, assign) BOOL delayDisplayToast; // 是否需要延迟显示toast
 @property (nonatomic, assign) BOOL observingCollectionView;
+@property (nonatomic, strong) PLVRTCStreamerLayoutResult *unifiedLayoutResult;
+#if DEBUG
+@property (nonatomic, strong) PLVRTCStreamerLayoutResult *sourceLayoutResult;
+#endif
+@property (nonatomic, strong) PLVSALinkMicCollectionViewLayout *unifiedCollectionLayout;
+@property (nonatomic, assign) BOOL fitsLocalCamera;
+@property (nonatomic, strong) UIImageView *mixBackgroundImageView;
+@property (nonatomic, copy) NSURL *mixBackgroundURL;
+@property (nonatomic, assign) BOOL rightListCollapsed;
+@property (nonatomic, strong) UIView *secondaryPanelView;
+@property (nonatomic, strong) UIButton *collapseButton;
+@property (nonatomic, assign, readonly) BOOL usesUnifiedLayout;
 
 #pragma mark UI
 /// view hierarchy
@@ -97,7 +115,122 @@ PLVSALinkMicPreviewViewDelegate
 
 #pragma mark - [ Public Method ]
 
+- (BOOL)usesUnifiedLayout {
+#if DEBUG
+    if (self.walkthrough.active && self.unifiedLayoutResult.items.count) { return YES; }
+#endif
+    return self.unifiedLayoutResult && self.viewerType == PLVRoomUserTypeTeacher && ![self isLocalUserPreviewView];
+}
+
+- (NSUInteger)realWindowCount {
+    NSUInteger count = self.unifiedLayoutResult.items.count;
+#if DEBUG
+    count -= MIN(count, self.walkthrough.visibleVirtualCount);
+#endif
+    return count;
+}
+
+#if DEBUG
+- (void)setWalkthrough:(PLVSAMixWalkthrough *)walkthrough {
+    if (_walkthrough == walkthrough) { return; }
+    _walkthrough.refresh = nil;
+    _walkthrough = walkthrough;
+    if (!walkthrough) {
+        self.unifiedLayoutResult = self.sourceLayoutResult;
+        self.sourceLayoutResult = nil;
+        self.rightListCollapsed = NO;
+        [self reloadLinkMicUserWindows];
+        return;
+    }
+    self.sourceLayoutResult = self.unifiedLayoutResult;
+    __weak typeof(self) weakSelf = self;
+    walkthrough.refresh = ^{
+        weakSelf.rightListCollapsed = NO;
+        [weakSelf reloadLinkMicUserWindows];
+    };
+    [self reloadLinkMicUserWindows];
+}
+#endif
+
+- (void)applyLayoutResult:(PLVRTCStreamerLayoutResult *)result
+       backgroundImageURL:(NSURL *)backgroundImageURL
+          fitsLocalCamera:(BOOL)fitsLocalCamera {
+    if (self.viewerType != PLVRoomUserTypeTeacher) { return; }
+    self.fitsLocalCamera = fitsLocalCamera;
+    [self updateMixBackgroundWithURL:backgroundImageURL];
+#if DEBUG
+    if (self.walkthrough) {
+        self.sourceLayoutResult = result;
+        [self reloadLinkMicUserWindows];
+        return;
+    }
+#endif
+    [self updateWindowLayoutResult:result];
+    [self reloadLinkMicUserWindows];
+}
+
+- (void)updateWindowLayoutResult:(PLVRTCStreamerLayoutResult *)result {
+    PLVRTCStreamerLayoutResult *previous = self.unifiedLayoutResult;
+    BOOL changedMode = !previous || previous.layoutType != result.layoutType ||
+        (previous.canvasSize.width > previous.canvasSize.height) != (result.canvasSize.width > result.canvasSize.height);
+    if (changedMode) { self.rightListCollapsed = NO; }
+    self.unifiedLayoutResult = result;
+    if (self.fullScreenCell) {
+        BOOL containsFullScreenUser = NO;
+        for (PLVRTCStreamerLayoutItem *item in result.items) {
+            if ([item.userRTCId isEqualToString:self.fullScreenUserId]) { containsFullScreenUser = YES; break; }
+        }
+        if (changedMode || !containsFullScreenUser) { [self fullScreenViewOnlineUser:nil didFullScreen:NO]; }
+    }
+}
+
+- (void)toggleRightListCollapsed {
+    if (!self.usesUnifiedLayout || !self.unifiedLayoutResult.supportsLocalCollapse || self.unifiedLayoutResult.items.count <= 1) { return; }
+    self.rightListCollapsed = !self.rightListCollapsed;
+    self.unifiedCollectionLayout.collapsed = self.rightListCollapsed;
+    [self setNeedsLayout];
+}
+
 - (void)reloadLinkMicUserWindows {
+#if DEBUG
+    if (self.walkthrough) {
+        PLVRTCStreamerLayoutResult *preview = [self.walkthrough previewForSource:self.sourceLayoutResult
+                                                                        sharing:self.localOnlineUser.currentScreenShareOpen
+                                                                      landscape:[PLVSAUtils sharedUtils].isLandscape];
+        if (preview != self.unifiedLayoutResult) { [self updateWindowLayoutResult:preview]; }
+        if (preview.items.count <= 1) { self.rightListCollapsed = NO; }
+        // 检测页仅让原有收起按钮响应，视频窗口仍不参与点击。
+        if ([self isLocalUserPreviewView]) { self.superview.userInteractionEnabled = self.walkthrough.active; }
+        self.collectionView.userInteractionEnabled = ![self isLocalUserPreviewView] || !self.walkthrough.active;
+    }
+#endif
+    if (self.usesUnifiedLayout) {
+        self.linkMicUserCount = [self realWindowCount];
+        [self cleanSpeakerView];
+        self.linkMicLayoutMode = PLVSALinkMicLayoutModeTiled;
+        [self.linkMicGuideView hideGuideView];
+        if (!self.unifiedCollectionLayout) { self.unifiedCollectionLayout = [[PLVSALinkMicCollectionViewLayout alloc] init]; }
+#if DEBUG
+        self.unifiedCollectionLayout.virtualItemCount = self.walkthrough.visibleVirtualCount;
+#endif
+        self.unifiedCollectionLayout.layoutResult = self.unifiedLayoutResult;
+        self.unifiedCollectionLayout.collapsed = self.rightListCollapsed;
+        if (self.collectionView.collectionViewLayout != self.unifiedCollectionLayout) {
+            [self.collectionView setCollectionViewLayout:self.unifiedCollectionLayout animated:NO];
+        }
+        [self.collectionView reloadData];
+        [self setNeedsLayout];
+        return;
+    }
+    if ([self.collectionView.collectionViewLayout isKindOfClass:PLVSALinkMicCollectionViewLayout.class]) {
+        UICollectionViewFlowLayout *layout = [[UICollectionViewFlowLayout alloc] init];
+        layout.minimumLineSpacing = 0;
+        layout.minimumInteritemSpacing = 0;
+        [self.collectionView setCollectionViewLayout:layout animated:NO];
+        [self setNeedsLayout];
+    }
+    self.secondaryPanelView.hidden = YES;
+    self.collapseButton.hidden = YES;
     if ([self isLocalUserPreviewView]) { //登录后的设置预览页
         self.linkMicUserCount = MIN(1, self.dataArray.count);
         [self.collectionView reloadData];
@@ -125,6 +258,7 @@ PLVSALinkMicPreviewViewDelegate
 }
 
 - (void)updateFirstSiteCanvasViewWithUserId:(NSString *)linkMicUserId toFirstSite:(BOOL)toFirstSite {
+    if (self.usesUnifiedLayout) { return; } // 第一画面随 Manager 的完整快照更新。
     if (![PLVFdUtil checkStringUseable:linkMicUserId]) {
         return;
     }
@@ -176,13 +310,70 @@ PLVSALinkMicPreviewViewDelegate
 }
 
 - (void)finishClass {
+    self.rightListCollapsed = NO;
+    self.unifiedCollectionLayout.collapsed = NO;
+    self.secondaryPanelView.hidden = YES;
+    self.collapseButton.hidden = YES;
     [self.linkMicPreView showLinkMicPreviewView:NO];
 }
 
 #pragma mark - [ Private Method ]
 
+// 与 PLVRTCStreamerCompositionBuilder 的本地混流主色保持一致。
+- (UIColor *)mixBackgroundColorForURL:(NSURL *)url {
+    switch ([PLVRoomData mixBackgroundColorTypeFromURLString:url.absoluteString]) {
+        case PLVMixLayoutBackgroundColor_Blue:        return [PLVColorUtil colorFromHexString:@"#19609B"];
+        case PLVMixLayoutBackgroundColor_Purple:      return [PLVColorUtil colorFromHexString:@"#431773"];
+        case PLVMixLayoutBackgroundColor_Green:       return [PLVColorUtil colorFromHexString:@"#16784D"];
+        case PLVMixLayoutBackgroundColor_Orange:      return [PLVColorUtil colorFromHexString:@"#78501C"];
+        case PLVMixLayoutBackgroundColor_NormalBlack: return [PLVColorUtil colorFromHexString:@"#2D2B2E"];
+        default:                                     return [PLVColorUtil colorFromHexString:@"#271D47"];
+    }
+}
+
+- (void)updateMixBackgroundWithURL:(NSURL *)url {
+    if (!url) {
+        self.mixBackgroundURL = nil;
+        [self.mixBackgroundImageView sd_cancelCurrentImageLoad];
+        self.mixBackgroundImageView.image = nil;
+        self.mixBackgroundImageView.backgroundColor = UIColor.clearColor;
+        return;
+    }
+    if ([self.mixBackgroundURL isEqual:url]) { return; }
+    self.mixBackgroundURL = url;
+    if (!self.mixBackgroundImageView) {
+        self.mixBackgroundImageView = [[UIImageView alloc] init];
+        self.mixBackgroundImageView.contentMode = UIViewContentModeScaleAspectFill;
+        self.mixBackgroundImageView.clipsToBounds = YES;
+        self.mixBackgroundImageView.hidden = YES;
+        [self.collectionBackgroundView insertSubview:self.mixBackgroundImageView atIndex:0];
+    }
+    // 下载期间保留旧图，首次加载或下载失败时显示选中主题的主色。
+    self.mixBackgroundImageView.backgroundColor = [self mixBackgroundColorForURL:url];
+    __weak typeof(self) weakSelf = self;
+    [self.mixBackgroundImageView sd_setImageWithURL:url
+                                  placeholderImage:self.mixBackgroundImageView.image
+                                           options:SDWebImageRetryFailed | SDWebImageAvoidAutoSetImage
+                                         completed:^(UIImage *image, NSError *error, SDImageCacheType cacheType, NSURL *imageURL) {
+        // 快速切换或混流请求回滚后，忽略旧请求。
+        if (![weakSelf.mixBackgroundURL isEqual:imageURL]) { return; }
+        weakSelf.mixBackgroundImageView.image = image;
+        if (error) { weakSelf.mixBackgroundURL = nil; }
+    }];
+}
+
 /// 根据连麦列表视图下标 获取在线用户model [经过业务逻辑处理 与 dataArray 数据并不对应]
 - (PLVLinkMicOnlineUser *)onlineUserWithIndex:(NSInteger)targetIndex {
+    if (self.usesUnifiedLayout) {
+        if (targetIndex < 0 || targetIndex >= [self realWindowCount]) { return nil; }
+        NSString *uid = self.unifiedLayoutResult.items[targetIndex].userRTCId;
+        for (PLVLinkMicOnlineUser *user in self.dataArray) {
+            if ([user.linkMicUserId isEqualToString:uid]) { return user; }
+        }
+        // 进房前 Manager 可能以频道 ID 构造本地主画面。
+        if ([self realWindowCount] == 1 && self.dataArray.count <= 1) { return self.localOnlineUser; }
+        return nil;
+    }
     if (self.linkMicUserCount == 1 && targetIndex == 0 && [self isLocalUserPreviewView]) {
         return self.localOnlineUser;
     }
@@ -376,6 +567,54 @@ PLVSALinkMicPreviewViewDelegate
 }
 
 - (void)updateSubviewsLayout {
+    BOOL unified = self.usesUnifiedLayout;
+    self.mixBackgroundImageView.hidden = !unified;
+    if (unified) {
+        UIEdgeInsets insets = [PLVSAUtils sharedUtils].areaInsets;
+        CGRect area = UIEdgeInsetsInsetRect(self.bounds, insets);
+        area.size.width = MAX(0, area.size.width);
+        area.size.height = MAX(0, area.size.height);
+        self.collectionBackgroundView.frame = area;
+        self.collectionView.frame = self.collectionBackgroundView.bounds;
+        CGRect canvas = (CGRect){CGPointZero, self.unifiedLayoutResult.canvasSize};
+        self.mixBackgroundImageView.frame = [self.unifiedCollectionLayout viewFrameForCanvasFrame:canvas];
+        self.collectionView.scrollEnabled = NO;
+        self.speakerPlaceholderView.hidden = YES;
+        self.unifiedCollectionLayout.collapsed = self.rightListCollapsed;
+        [self.unifiedCollectionLayout invalidateLayout];
+        if (!self.secondaryPanelView) {
+            self.secondaryPanelView = [[UIView alloc] init];
+            self.secondaryPanelView.backgroundColor = [UIColor colorWithWhite:0 alpha:0.35];
+            self.secondaryPanelView.userInteractionEnabled = NO;
+            self.secondaryPanelView.hidden = YES;
+            [self.collectionBackgroundView insertSubview:self.secondaryPanelView belowSubview:self.collectionView];
+        }
+        if (!self.collapseButton) {
+            self.collapseButton = [UIButton buttonWithType:UIButtonTypeCustom];
+            self.collapseButton.backgroundColor = [UIColor colorWithWhite:0 alpha:.45];
+            self.collapseButton.layer.cornerRadius = 22;
+            self.collapseButton.titleLabel.font = [UIFont systemFontOfSize:28];
+            [self.collapseButton addTarget:self action:@selector(toggleRightListCollapsed) forControlEvents:UIControlEventTouchUpInside];
+            [self addSubview:self.collapseButton];
+        }
+        CGRect secondary = [self.unifiedCollectionLayout viewFrameForCanvasFrame:self.unifiedLayoutResult.secondaryAreaFrame];
+        PLVRTCStreamerMixLayoutType layoutType = self.unifiedLayoutResult.layoutType;
+        BOOL hasSplitPanel = self.unifiedLayoutResult.items.count > 1 && !CGRectIsEmpty(secondary) &&
+            (layoutType == PLVRTCStreamerMixLayoutType_BottomList ||
+             (layoutType == PLVRTCStreamerMixLayoutType_RightList && self.unifiedLayoutResult.supportsLocalCollapse && !self.rightListCollapsed));
+        self.secondaryPanelView.hidden = !hasSplitPanel;
+        self.secondaryPanelView.frame = hasSplitPanel ? secondary : CGRectZero;
+
+        self.collapseButton.hidden = !self.unifiedLayoutResult.supportsLocalCollapse || self.unifiedLayoutResult.items.count <= 1;
+        CGFloat centerX = self.rightListCollapsed ? CGRectGetMaxX(area) - 24 : CGRectGetMinX(area) + CGRectGetMinX(secondary);
+        centerX = MIN(MAX(centerX, CGRectGetMinX(area) + 22), CGRectGetMaxX(area) - 22);
+        CGFloat centerY = CGRectIsEmpty(secondary) ? CGRectGetMidY(area) : CGRectGetMinY(area) + CGRectGetMidY(secondary);
+        self.collapseButton.frame = CGRectMake(centerX - 22, centerY - 22, 44, 44);
+        [self.collapseButton setTitle:self.rightListCollapsed ? @"‹" : @"›" forState:UIControlStateNormal];
+        self.collapseButton.accessibilityLabel = self.rightListCollapsed ? PLVLocalizedString(@"展开右侧列表") : PLVLocalizedString(@"收起右侧列表");
+        return;
+    }
+    self.secondaryPanelView.hidden = YES;
     BOOL isPad = [[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPad;
     BOOL isLandscape = [PLVSAUtils sharedUtils].isLandscape;
     CGFloat top = [PLVSAUtils sharedUtils].areaInsets.top;
@@ -458,12 +697,18 @@ PLVSALinkMicPreviewViewDelegate
     }
     BOOL currentSpeakerIsTargetUser = ([self.currentSpeakerLinkMicUserId isEqualToString:targetLinkMicUserId] ||
                                        [self.currentSpeakerLinkMicUserId isEqualToString:targetUserId]);
+    if (self.usesUnifiedLayout) {
+        indexRow = -1;
+        for (NSUInteger i = 0; i < [self realWindowCount]; i++) {
+            if ([self.unifiedLayoutResult.items[i].userRTCId isEqualToString:targetLinkMicUserId]) { indexRow = i; break; }
+        }
+    }
     if (indexRow > -1) {
         // 主讲模式下，indexPath 会有改变
         if (self.linkMicLayoutMode == PLVSALinkMicLayoutModeSpeaker && currentSpeakerIsTargetUser && self.linkMicUserCount != 1) {
             collectionViewCell = self.speakerView.linkMicWindowCell;
         } else {
-            indexRow = [self indexWithTargetIndex:indexRow isRealIndex:NO];
+            if (!self.usesUnifiedLayout) { indexRow = [self indexWithTargetIndex:indexRow isRealIndex:NO]; }
             collectionViewCell = [self getWindowCellWithIndex:indexRow];
         }
     }
@@ -714,6 +959,7 @@ PLVSALinkMicPreviewViewDelegate
 
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary<NSKeyValueChangeKey,id> *)change context:(void *)context {
     if ([object isKindOfClass:UICollectionView.class] && [keyPath isEqualToString:kPLVSALMKEYPATH_CONTENTSIZE]) {
+        if (self.usesUnifiedLayout) { return; }
         CGFloat contentHeight = self.collectionView.contentSize.height;
         if (contentHeight < CGRectGetHeight(self.collectionBackgroundView.bounds) && self.linkMicLayoutMode == PLVSALinkMicLayoutModeTiled) {
             [UIView animateWithDuration:0.2 animations:^{
@@ -733,6 +979,7 @@ PLVSALinkMicPreviewViewDelegate
 #pragma mark UICollectionViewDataSource
 
 - (NSInteger)collectionView:(UICollectionView *)collectionView numberOfItemsInSection:(NSInteger)section {
+    if (self.usesUnifiedLayout) { return [self realWindowCount]; }
     NSInteger dataNum = self.linkMicUserCount;
     if (self.linkMicLayoutMode == PLVSALinkMicLayoutModeSpeaker) {
         NSInteger finalCellNum = (dataNum - 1) <= 0 ? 1 : (dataNum - 1);
@@ -745,19 +992,30 @@ PLVSALinkMicPreviewViewDelegate
                            cellForItemAtIndexPath:(NSIndexPath *)indexPath {
     PLVLinkMicOnlineUser *onlineUser = [self onlineUserWithIndex:indexPath.row];
     if (!onlineUser) {
-        return [collectionView dequeueReusableCellWithReuseIdentifier:kCellIdentifier forIndexPath:indexPath];
+        PLVSALinkMicWindowCell *cell = [collectionView dequeueReusableCellWithReuseIdentifier:kCellIdentifier forIndexPath:indexPath];
+        [cell setUserModel:[PLVLinkMicOnlineUser new] hideCanvasViewWhenCameraClose:NO];
+        return cell;
     }
     [self setupLinkMicCanvasViewWithOnlineUser:onlineUser];
     [self setupWillDeallocBlockWithOnlineUser:onlineUser];
     
     PLVSALinkMicWindowCell *cell = [collectionView dequeueReusableCellWithReuseIdentifier:kCellIdentifier forIndexPath:indexPath];
     cell.delegate = self;
+    // 只有本机摄像头可用输出画布推算比例。远端流保留 RTC 适配，悬浮小窗仍需遮挡下方视频。
+    PLVRTCStreamerLayoutResult *result = self.unifiedLayoutResult;
+    PLVRTCStreamerLayoutItem *item = self.usesUnifiedLayout && indexPath.item < result.items.count
+        ? result.items[indexPath.item] : nil;
+    cell.usesBlackTileBackground = item.fitsTile;
+    BOOL multiTile = result.layoutType == PLVRTCStreamerMixLayoutType_Tile && result.items.count > 1;
+    BOOL fitCamera = onlineUser.localUser && (multiTile ? item.fitsTile : (item.isPrimary && self.fitsLocalCamera));
+    cell.localCameraFitSize = fitCamera ? result.canvasSize : CGSizeZero;
     if (![onlineUser.linkMicUserId isEqualToString:self.fullScreenUserId]) {
         // 设备检测页，不显示昵称且关闭摄像头时不显示canvasView
         BOOL hideCanvasView = [self isLocalUserPreviewView];
         [cell setUserModel:onlineUser hideCanvasViewWhenCameraClose:hideCanvasView];
+    } else {
+        [cell setUserModel:[PLVLinkMicOnlineUser new] hideCanvasViewWhenCameraClose:NO];
     }
-    
     return cell;
 }
 

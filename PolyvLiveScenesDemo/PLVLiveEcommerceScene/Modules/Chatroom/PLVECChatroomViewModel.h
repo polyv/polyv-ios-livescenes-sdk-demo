@@ -80,11 +80,14 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// 其他成员签到成功时触发
 /// @param nickname 签到成员昵称
-- (void)chatroomManager_signInSuccessWithNickname:(NSString *)nickname;
+- (void)chatroomManager_signInSuccessWithNickname:(NSString *)nickname userLevels:(NSArray<PLVUserLevel *> *)userLevels;
 
 /// 收到商品点击转化特效消息时触发，用于显示顶部欢迎横幅
 /// @param message 商品点击转化特效文案
-- (void)chatroomManager_productClickEffectMessage:(NSString *)message;
+- (void)chatroomManager_productClickEffectMessage:(NSString *)message userLevels:(NSArray<PLVUserLevel *> *)userLevels;
+/// 额外的点赞/商品下单跑马灯，保留事件发生时的用户等级。
+- (void)chatroomManager_additionalUserEffect:(PLVMessageEffectMessage *)message;
+
 
 /// 加载打赏信息时触发
 /// @param rewardEnable 是否支持打赏

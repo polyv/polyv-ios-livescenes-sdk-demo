@@ -69,6 +69,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface PLVLCKeyboardToolView : UIView
 
+/// Send the complete atmosphere comment through the regular input permission checks and shared 1-second throttle.
+- (void)sendCommentAtmosphereText:(NSString *)text;
+
 @property (nonatomic, weak) id<PLVLCKeyboardToolViewDelegate> delegate;
 /// 【只看讲师】模式下是否禁止与其他控件的交互，默认 NO 不禁止
 @property (nonatomic, assign) BOOL disableOtherButtonsInTeacherMode;

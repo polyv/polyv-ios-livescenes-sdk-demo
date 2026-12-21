@@ -1,3 +1,4 @@
+#import "PLVUserBadgeRenderer.h"
 //
 //  PLVECQuoteChatCell.m
 //  PolyvLiveScenesDemo
@@ -247,43 +248,7 @@
 
 /// 获取特殊身份的头衔，无返回空
 + (NSAttributedString * _Nullable)actorAttributedStringWithUser:(PLVChatUser *)user {
-    if (!user.specialIdentity ||
-        !user.actor || ![user.actor isKindOfClass:[NSString class]] || user.actor.length == 0) {
-        return nil;
-    }
-    
-    CGFloat scale = [UIScreen mainScreen].scale;
-    CGFloat actorFontSize = 10.0;
-    
-    // 设置昵称label
-    UILabel *actorLabel = [[UILabel alloc] init];
-    actorLabel.text = user.actor;
-    actorLabel.font = [UIFont systemFontOfSize:actorFontSize * scale];
-    actorLabel.backgroundColor = [PLVECQuoteChatCell actorColor:user];
-    actorLabel.textColor = [UIColor whiteColor];
-    actorLabel.textAlignment = NSTextAlignmentCenter;
-    
-    CGRect actorContentRect = [user.actor boundingRectWithSize:CGSizeMake(MAXFLOAT, 12) options:NSStringDrawingUsesLineFragmentOrigin|NSStringDrawingUsesFontLeading attributes:@{NSFontAttributeName:[UIFont systemFontOfSize:actorFontSize]} context:nil];
-    CGSize actorLabelSize = CGSizeMake(actorContentRect.size.width + 12.0, 12);
-    actorLabel.frame = CGRectMake(0, 0, actorLabelSize.width * scale, actorLabelSize.height * scale);
-    actorLabel.layer.cornerRadius = 6.0 * scale;
-    actorLabel.layer.masksToBounds = YES;
-    
-    // 将昵称label再转换为NSAttributedString对象
-    UIImage *actorImage = [PLVImageUtil imageFromUIView:actorLabel];
-    NSTextAttachment *labelAttach = [[NSTextAttachment alloc] init];
-    labelAttach.bounds = CGRectMake(0, -1.5, actorLabelSize.width, actorLabelSize.height);
-    labelAttach.image = actorImage;
-    NSAttributedString *actorAttributedString = [NSAttributedString attributedStringWithAttachment:labelAttach];
-    
-    NSMutableAttributedString *mutableString = [[NSMutableAttributedString alloc] init];
-    [mutableString appendAttributedString:actorAttributedString];
-    
-    NSAttributedString *emptyAttributedString = [[NSAttributedString alloc] initWithString:@" "
-                                                                                attributes:@{NSFontAttributeName: [UIFont systemFontOfSize:actorFontSize]}];
-    [mutableString appendAttributedString:emptyAttributedString];
-    
-    return [mutableString copy];
+    return [PLVUserBadgeRenderer badgesForUser:user dark:YES];
 }
 
 /// 获取头衔label文本背景色

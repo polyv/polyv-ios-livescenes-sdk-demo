@@ -7,6 +7,7 @@
 //
 
 #import "PLVLCKeyboardToolView.h"
+#import <PLVLiveScenesSDK/PLVLiveScenesSDK.h>
 #import "PLVLCKeyboardTextView.h"
 #import "PLVLCEmojiSelectView.h"
 #import "PLVLCKeyboardMoreView.h"
@@ -29,11 +30,13 @@ NSString *PLVLCKeyBoardToolViewChatroomOpenInteractAppNotification = @"PLVLCChat
 static CGFloat kMaxTextViewHeight = 120.0;
 
 @interface PLVLCKeyboardToolView ()<
+
 UITextViewDelegate,
 PLVLCEmojiSelectViewDelegate,
 PLVLCIarEntranceViewDelegate,
 PLVLCKeyboardMoreViewDelegate
 >
+@property (nonatomic, assign) NSTimeInterval lastTextSendTime;
 /// 不同的 mode，决定不同的 UI
 @property (nonatomic, assign) PLVLCKeyboardToolMode mode;
 
@@ -564,10 +567,23 @@ PLVLCKeyboardMoreViewDelegate
 }
 
 /// 触发发送消息回调，隐藏面板
+- (void)sendCommentAtmosphereText:(NSString *)text {
+    if (!text.length || ![self shouldInteract] || !self.textView.editable ||
+        [PLVRoomDataManager sharedManager].roomData.menuInfo.chatInputDisable ||
+        [PLVChatroomManager sharedManager].banned ||
+        NSProcessInfo.processInfo.systemUptime - self.lastTextSendTime < 1) { return; }
+    if (self.delegate && [self.delegate respondsToSelector:@selector(keyboardToolView:sendText:replyModel:)]) {
+        self.lastTextSendTime = NSProcessInfo.processInfo.systemUptime;
+        [self.delegate keyboardToolView:self sendText:text replyModel:nil];
+    }
+}
+
 - (void)sendTextAndClearTextView {
+    if (NSProcessInfo.processInfo.systemUptime - self.lastTextSendTime < 1) { return; }
     if (self.textView.attributedText.length > 0) {
         NSString *text = [self.textView plvTextForRange:NSMakeRange(0, self.textView.attributedText.length)];
         if (self.delegate && [self.delegate respondsToSelector:@selector(keyboardToolView:sendText:replyModel:)]) {
+            self.lastTextSendTime = NSProcessInfo.processInfo.systemUptime;
             [self.delegate keyboardToolView:self sendText:text replyModel:self.replyModel];
         }
         

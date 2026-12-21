@@ -23,6 +23,10 @@ PLVChatroomManagerProtocol, // 聊天室SDK管理类协议
 PLVRoomDataManagerProtocol  // 直播间数据管理器协议
 >
 
+@property (nonatomic, strong) PLVCommentAtmosphere *commentAtmosphere;
+@property (nonatomic, strong) PLVChatBehaviorReminder *behaviorReminder;
+@property (nonatomic, assign) BOOL behaviorHistoryReady;
+
 #pragma mark socket数据缓冲
 /// 消息缓存队列
 @property (nonatomic, strong) NSMutableArray<PLVChatModel *> *chatCacheQueue;
@@ -54,6 +58,7 @@ PLVRoomDataManagerProtocol  // 直播间数据管理器协议
 @property (nonatomic, strong) NSArray *imageEmotionArray;
 /// 当前聊天室消息登录用户模型
 @property (nonatomic, strong) PLVChatUser *loginChatUser;
+@property (nonatomic, copy) NSString *loginUserChannelId;
 /// 观看次数定时器
 @property (nonatomic, strong) NSTimer *pageViewTimer;
 
@@ -126,7 +131,8 @@ PLVRoomDataManagerProtocol  // 直播间数据管理器协议
         [PLVSocketManager sharedManager].allowChildRoom = allow;
         
         // 监听socket消息
-        socketDelegateQueue = dispatch_get_global_queue(0, DISPATCH_QUEUE_PRIORITY_DEFAULT);
+        // Preserve Socket event order before forwarding state changes to the main thread.
+        socketDelegateQueue = dispatch_queue_create("com.polyv.chatroomPresenter.socketDelegate", DISPATCH_QUEUE_SERIAL);
         [[PLVSocketManager sharedManager] addDelegate:self delegateQueue:socketDelegateQueue];
         
         // 监听聊天室SDK管理类回调
@@ -180,6 +186,10 @@ PLVRoomDataManagerProtocol  // 直播间数据管理器协议
 }
 
 - (void)destroy {
+    PLVChatBehaviorReminder *reminder = _behaviorReminder;
+    plv_dispatch_main_async_safe(^{
+        [reminder invalidate];
+    });
     [[PLVRoomDataManager sharedManager] removeDelegate:self];
     [[PLVChatroomManager sharedManager] destroy];
     [[PLVSocketManager sharedManager] removeDelegate:self];
@@ -424,16 +434,24 @@ PLVRoomDataManagerProtocol  // 直播间数据管理器协议
 }
 
 - (PLVChatUser *)loginChatUser {
-    if (!_loginChatUser) {
-        _loginChatUser = [[PLVChatUser alloc] init];
-    }
     PLVRoomUser *roomUser = [PLVRoomDataManager sharedManager].roomData.roomUser;
-    _loginChatUser.userId = roomUser.viewerId;
-    _loginChatUser.userName = roomUser.viewerName;
-    _loginChatUser.avatarUrl = roomUser.viewerAvatar;
-    _loginChatUser.userType = roomUser.viewerType;
-    _loginChatUser.actor = roomUser.actor;
-    return _loginChatUser;
+    @synchronized(self) {
+        if (!_loginChatUser || ![_loginChatUser.userId isEqualToString:roomUser.viewerId] || ![self.loginUserChannelId isEqualToString:[PLVRoomDataManager sharedManager].roomData.channelId]) {
+            self.loginUserChannelId = [PLVRoomDataManager sharedManager].roomData.channelId;
+            _loginChatUser = [[PLVChatUser alloc] init];
+            _loginChatUser.userId = roomUser.viewerId;
+            _loginChatUser.userName = roomUser.viewerName;
+            _loginChatUser.avatarUrl = roomUser.viewerAvatar;
+            _loginChatUser.userType = roomUser.viewerType;
+            _loginChatUser.role = roomUser.role;
+            _loginChatUser.actor = roomUser.actor;
+        }
+        _loginChatUser.userName = roomUser.viewerName;
+        _loginChatUser.avatarUrl = roomUser.viewerAvatar;
+        _loginChatUser.userType = roomUser.viewerType;
+        _loginChatUser.role = roomUser.role;
+        return [PLVChatUser copyUser:_loginChatUser];
+    }
 }
 
 #pragma mark - 发送消息
@@ -684,6 +702,11 @@ PLVRoomDataManagerProtocol  // 直播间数据管理器协议
     model.message = message;
     
     BOOL success = [[PLVChatroomManager sharedManager] sendCustonMessage:message];
+    if (success) {
+        [self updateBehaviorReminder:^(PLVChatBehaviorReminder *reminder) {
+            [reminder selfDidSendMessage];
+        }];
+    }
     return success ? model : nil;
 }
 
@@ -1318,6 +1341,10 @@ PLVRoomDataManagerProtocol  // 直播间数据管理器协议
 }
 
 - (void)notifyListenerLoadHistorySuccess:(NSArray <PLVChatModel *> *)modelArray noMore:(BOOL)noMore {
+    self.behaviorHistoryReady = YES;
+    [self updateBehaviorReminder:^(PLVChatBehaviorReminder *reminder) {
+        reminder.historyReady = YES;
+    }];
     if (self.delegate && [self.delegate respondsToSelector:@selector(chatroomPresenter_loadHistorySuccess:noMore:)]) {
         [self.delegate chatroomPresenter_loadHistorySuccess:modelArray noMore:noMore];
     }
@@ -1397,33 +1424,11 @@ PLVRoomDataManagerProtocol  // 直播间数据管理器协议
 #pragma mark 观看页在线列表
 
 - (PLVChatUser *)localUser {
-    if (!_localUser) {
-        _localUser = [[PLVChatUser alloc] init];
-        PLVRoomUser *roomUser = [PLVRoomDataManager sharedManager].roomData.roomUser;
-        _localUser.userId = roomUser.viewerId;
-        _localUser.userName = roomUser.viewerName;
-        _localUser.avatarUrl = roomUser.viewerAvatar;
-        _localUser.userType = roomUser.viewerType;
-        _localUser.actor = roomUser.actor;
-    }
-    return _localUser;
+    return self.loginChatUser;
 }
 
 - (PLVChatUser *)chatUserWithDict:(NSDictionary *)dict {
-    if (![PLVFdUtil checkDictionaryUseable:dict]) {
-        return nil;
-    }
-    
-    PLVChatUser *chatUser = [[PLVChatUser alloc] init];
-    chatUser.userId = PLV_SafeStringForDictKey(dict, @"userId");
-    chatUser.userName = PLV_SafeStringForDictKey(dict, @"nick");
-    chatUser.avatarUrl = PLV_SafeStringForDictKey(dict, @"pic");
-    if ([chatUser.avatarUrl hasPrefix:@"//"]) {
-        chatUser.avatarUrl = [@"https:" stringByAppendingString:chatUser.avatarUrl];
-    }
-    chatUser.userType = [PLVRoomUser userTypeWithUserTypeString:PLV_SafeStringForDictKey(dict, @"userType")];
-    chatUser.actor = PLV_SafeStringForDictKey(dict, @"actor");
-    return chatUser;
+    return [[PLVChatUser alloc] initWithUserInfo:dict];
 }
 
 - (void)callbackForUpdateOnlineList {
@@ -1444,7 +1449,22 @@ PLVRoomDataManagerProtocol  // 直播间数据管理器协议
 
 #pragma mark - PLVSocketManager Protocol
 
+- (void)socketMananger_didConnectStatusChange:(PLVSocketConnectStatus)connectStatus {
+    [self updateBehaviorReminder:^(PLVChatBehaviorReminder *reminder) {
+        if (connectStatus == PLVSocketConnectStatusConnected) {
+            [reminder socketDidConnect];
+        } else if (connectStatus == PLVSocketConnectStatusDisconnect || connectStatus == PLVSocketConnectStatusReconnect) {
+            [reminder socketDidDisconnect];
+        } else if (connectStatus == PLVSocketConnectStatusError) {
+            [reminder socketDidFail];
+        }
+    }];
+}
+
 - (void)socketMananger_didLoginSuccess:(NSString *)ackString {
+    [self updateBehaviorReminder:^(PLVChatBehaviorReminder *reminder) {
+        [reminder socketDidLogin];
+    }];
     if (self.delayRequestHistory) {
         [self loadHistory];
     }
@@ -1497,6 +1517,12 @@ PLVRoomDataManagerProtocol  // 直播间数据管理器协议
 }
 
 - (void)socketMananger_didReceiveEvent:(NSString *)event subEvent:(NSString *)subEvent json:(NSString *)jsonString jsonObject:(id)object {
+    if ([event isEqualToString:@"behavior"]) {
+        [self updateBehaviorReminder:^(PLVChatBehaviorReminder *reminder) {
+            [reminder receiveBehaviorBroadcast:object];
+        }];
+        return;
+    }
     NSDictionary *jsonDict = PLV_SafeDictionaryForValue(object);
     if ([event isEqualToString:@"emotion"]) {// someone send a image emotion
        [self imageEmotionMessageEvent:jsonDict];
@@ -1511,6 +1537,23 @@ PLVRoomDataManagerProtocol  // 直播间数据管理器协议
 
 /// 有用户登录
 - (void)loginEvent:(NSDictionary *)data {
+    NSDictionary *behaviorUser = PLV_SafeDictionaryForDictKey(data, @"user");
+    NSString *loginUserId = PLV_SafeStringForDictKey(behaviorUser, @"userId");
+    if ([self isLoginUser:loginUserId]) {
+        @synchronized(self) {
+            _loginChatUser = [self.loginChatUser userByApplyingLoginInfo:behaviorUser];
+        }
+        PLVChatUser *snapshot = self.loginChatUser;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            NSMutableArray *list = [self.userList mutableCopy];
+            NSUInteger index = [list indexOfObjectPassingTest:^BOOL(PLVChatUser *item, NSUInteger idx, BOOL *stop) { return [item.userId isEqualToString:snapshot.userId]; }];
+            if (index != NSNotFound && list) { list[index] = snapshot; self.userList = list; }
+            [self callbackForUpdateOnlineList];
+        });
+    }
+    [self updateBehaviorReminder:^(PLVChatBehaviorReminder *reminder) {
+        [reminder receiveVisit:behaviorUser];
+    }];
     NSInteger onlineCount = PLV_SafeIntegerForDictKey(data, @"onlineUserNumber");
     [self updateOnlineCount:onlineCount];
     
@@ -1537,6 +1580,12 @@ PLVRoomDataManagerProtocol  // 直播间数据管理器协议
 
 /// 有用户点赞
 - (void)likesEvent:(NSDictionary *)data {
+    // The reminder needs the full broadcast user, including our own likes. Keep total-count handling below unchanged.
+    NSDictionary *behaviorUser = PLV_SafeDictionaryForDictKey(data, @"user");
+    id count = data[@"count"];
+    [self updateBehaviorReminder:^(PLVChatBehaviorReminder *reminder) {
+        [reminder receiveLike:behaviorUser count:count];
+    }];
     NSString *userId = PLV_SafeStringForDictKey(data, @"userId");
     if ([self isLoginUser:userId]) {
         return;
@@ -1623,6 +1672,7 @@ PLVRoomDataManagerProtocol  // 直播间数据管理器协议
         message.source = source;
         message.overLen = overLen;
         model.message = message;
+        [self collectCommentAtmosphereModel:model];
         [self cachChatModel:model];
     }
 }
@@ -1886,6 +1936,7 @@ PLVRoomDataManagerProtocol  // 直播间数据管理器协议
     PLVChatUser *chatUser = [[PLVChatUser alloc] init];
     chatUser.userId = userId;
     chatUser.userName = unick;
+    chatUser.userLevels = [PLVUserLevel levelsWithValue:rewardUser[@"userLevels"]];
     model.user = chatUser;
     
     PLVRewardMessage *message = [[PLVRewardMessage alloc] init];
@@ -1911,6 +1962,9 @@ PLVRoomDataManagerProtocol  // 直播间数据管理器协议
 - (void)closeRoomEvent:(NSDictionary *)data {
     NSDictionary *value = PLV_SafeDictionaryForDictKey(data, @"value");
     BOOL closeRoom = PLV_SafeBoolForDictKey(value, @"closed");
+    [self updateBehaviorReminder:^(PLVChatBehaviorReminder *reminder) {
+        reminder.chatRoomClosed = closeRoom;
+    }];
     if (self.delegate &&
         [self.delegate respondsToSelector:@selector(chatroomPresenter_didChangeCloseRoom:)]) {
         [self.delegate chatroomPresenter_didChangeCloseRoom:closeRoom];
@@ -1975,10 +2029,19 @@ PLVRoomDataManagerProtocol  // 直播间数据管理器协议
 }
 
 - (void)chatroomManager_sendImageMessageSuccess:(PLVImageMessage *)message {
+    [self updateBehaviorReminder:^(PLVChatBehaviorReminder *reminder) {
+        [reminder selfDidSendMessage];
+    }];
     if (self.delegate &&
         [self.delegate respondsToSelector:@selector(chatroomPresenter_sendImageMessageSuccess:)]) {
         [self.delegate chatroomPresenter_sendImageMessageSuccess:message];
     }
+}
+
+- (void)chatroomManager_sendImageEmotionMessageSuccess:(PLVImageEmotionMessage *)message {
+    [self updateBehaviorReminder:^(PLVChatBehaviorReminder *reminder) {
+        [reminder selfDidSendMessage];
+    }];
 }
 
 - (void)chatroomManager_sendImageMessage:(PLVImageMessage *)message updateProgress:(CGFloat)progress {
@@ -2009,6 +2072,51 @@ PLVRoomDataManagerProtocol  // 直播间数据管理器协议
     return isLoginUser;
 }
 
+- (PLVCommentAtmosphere *)commentAtmosphere {
+    if (!_commentAtmosphere) { _commentAtmosphere = [PLVCommentAtmosphere new]; }
+    return _commentAtmosphere;
+}
+
+- (PLVChatBehaviorReminder *)behaviorReminder {
+    NSAssert(NSThread.isMainThread, @"Watching lists create behavior state on the main thread");
+    if (!_behaviorReminder) {
+        _behaviorReminder = [PLVChatBehaviorReminder new];
+        PLVRoomData *room = [PLVRoomDataManager sharedManager].roomData;
+        _behaviorReminder.enabled = room.videoType == PLVChannelVideoType_Live && room.menuInfo.effect.chatBehaviorMessageEnabled;
+        _behaviorReminder.selfUserId = room.roomUser.viewerId;
+        _behaviorReminder.chatRoomClosed = [PLVChatroomManager sharedManager].closeRoom;
+        _behaviorReminder.historyReady = self.behaviorHistoryReady;
+        if ([PLVSocketManager sharedManager].status == PLVSocketConnectStatusConnected) {
+            [_behaviorReminder socketDidConnect];
+        }
+    }
+    return _behaviorReminder;
+}
+
+- (void)updateBehaviorReminder:(void (^)(PLVChatBehaviorReminder *reminder))update {
+    plv_dispatch_main_async_safe(^{
+        if (!self->_behaviorReminder) {
+            return;
+        }
+        PLVRoomData *room = [PLVRoomDataManager sharedManager].roomData;
+        self->_behaviorReminder.enabled = room.videoType == PLVChannelVideoType_Live && room.menuInfo.effect.chatBehaviorMessageEnabled;
+        update(self->_behaviorReminder);
+    });
+}
+
+- (void)collectCommentAtmosphereModel:(PLVChatModel *)model {
+    if (![model.message isKindOfClass:PLVSpeakMessage.class]) { return; }
+    // SDK callbacks are not guaranteed to use the main queue. Keep the state machine and UI on one queue.
+    plv_dispatch_main_async_safe(^{
+        if (!self->_commentAtmosphere) { return; }
+        PLVRoomData *room = [PLVRoomDataManager sharedManager].roomData;
+        self->_commentAtmosphere.enabled = room.videoType == PLVChannelVideoType_Live && room.menuInfo.effect.commentAtmosphereEnabled;
+        self->_commentAtmosphere.threshold = room.menuInfo.effect.commentAtmosphereThreshold;
+        NSString *role = model.user.role ?: [PLVRoomUser userTypeStringWithUserType:model.user.userType];
+        [self->_commentAtmosphere receiveContent:model.content messageId:model.msgId role:role actor:model.user.actor];
+    });
+}
+
 - (BOOL)isBadwordForbidSendType {
     return [PLVRoomDataManager sharedManager].roomData.menuInfo.isBadwordForbidSendType;
 }
@@ -2018,6 +2126,12 @@ PLVRoomDataManagerProtocol  // 直播间数据管理器协议
 }
 
 - (void)callbackDidConfirmLocalMessage:(PLVChatModel *)model {
+    if (model.msgState == PLVChatMsgStateSuccess) {
+        [self updateBehaviorReminder:^(PLVChatBehaviorReminder *reminder) {
+            [reminder selfDidSendMessage];
+        }];
+    }
+    if (model.msgState == PLVChatMsgStateSuccess) { [self collectCommentAtmosphereModel:model]; }
     if (self.delegate &&
         [self.delegate respondsToSelector:@selector(chatroomPresenter_didConfirmLocalMessage:)]) {
         [self.delegate chatroomPresenter_didConfirmLocalMessage:model];

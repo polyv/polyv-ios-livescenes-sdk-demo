@@ -1,3 +1,4 @@
+#import "PLVUserBadgeRenderer.h"
 //
 //  PLVLCLandscapeLongContentCell.m
 //  PolyvLiveScenesDemo
@@ -158,9 +159,6 @@ static CGFloat kButtonoHeight = 34.0;
         loginUserId && [loginUserId isKindOfClass:[NSString class]] && [loginUserId isEqualToString:user.userId]) {
         content = [content stringByAppendingString:PLVLocalizedString(@"（我）")];
     }
-    if (user.actor && [user.actor isKindOfClass:[NSString class]] && user.actor.length > 0) {
-        content = [NSString stringWithFormat:@"%@-%@", user.actor, content];
-    }
     content = [content stringByAppendingString:@"："];
     
     NSAttributedString *nickNameString = [[NSAttributedString alloc] initWithString:content attributes:nickNameAttDict];
@@ -169,6 +167,7 @@ static CGFloat kButtonoHeight = 34.0;
     NSMutableAttributedString *emojiContentString = [[PLVEmoticonManager sharedManager] converEmoticonTextToEmotionFormatText:conentString font:[UIFont systemFontOfSize:22.0]];
     
     NSMutableAttributedString *contentLabelString = [[NSMutableAttributedString alloc] init];
+    [contentLabelString appendAttributedString:[PLVUserBadgeRenderer badgesForUser:user dark:YES]];
     [contentLabelString appendAttributedString:nickNameString];
     [contentLabelString appendAttributedString:[emojiContentString copy]];
     return contentLabelString;

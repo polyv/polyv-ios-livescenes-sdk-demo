@@ -9,6 +9,7 @@
 #import "PLVECOnlineListSheetCell.h"
 #import "PLVRoomDataManager.h"
 #import "PLVMultiLanguageManager.h"
+#import "PLVUserBadgeRenderer.h"
 
 #import <SDWebImage/UIImageView+WebCache.h>
 
@@ -37,6 +38,8 @@
         self.backgroundColor = [UIColor clearColor];
         self.contentView.backgroundColor = [UIColor clearColor];
         self.selectionStyle = UITableViewCellSelectionStyleNone;
+        __weak typeof(self) weakSelf = self;
+        [PLVUserBadgeRenderer observeChangesForView:self refresh:^{ [weakSelf updateUser:weakSelf.user]; }];
         
         [self.contentView addSubview:self.avatarImageView];
         [self.contentView addSubview:self.actorBgView];
@@ -51,81 +54,31 @@
 
 - (void)layoutSubviews {
     [super layoutSubviews];
-    CGFloat cellHeight = self.bounds.size.height;
-    BOOL isPad = [[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPad;
-    CGFloat margin = isPad ? 32 : 16;
-    CGFloat localNameLabelWidth = [self.localUserLabel sizeThatFits:CGSizeMake(MAXFLOAT,20)].width;
-    
-    // 配置头像位置
-    self.avatarImageView.frame = CGRectMake(margin, (cellHeight - 34)/2.0, 34, 34);
-    
-    // 配置头衔（如果有的话）位置
-    CGFloat originX = CGRectGetMaxX(self.avatarImageView.frame) + 12;
-    if (!self.actorBgView.hidden) {
-        CGFloat actorTextWidth = [self.actorLabel.text boundingRectWithSize:CGSizeMake(100, 18)
-                                                                    options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingUsesFontLeading
-                                                                 attributes:@{NSFontAttributeName:self.actorLabel.font}
-                                                                    context:nil].size.width;
-        
-        CGFloat nickNameLabelWidth = [self.nickNameLabel sizeThatFits:CGSizeMake(MAXFLOAT,20)].width;
-        nickNameLabelWidth = MIN(nickNameLabelWidth, self.bounds.size.width - originX - actorTextWidth - margin - 36);
-        if (!self.localUserLabel.hidden) {
-            nickNameLabelWidth = MIN(nickNameLabelWidth, self.bounds.size.width - originX - actorTextWidth - margin - localNameLabelWidth - 36);
-            self.nickNameLabel.frame = CGRectMake(originX, (cellHeight - 20)/2.0, nickNameLabelWidth, 20);
-            originX += nickNameLabelWidth;
-            self.localUserLabel.frame = CGRectMake(originX, (cellHeight - 20)/2.0, localNameLabelWidth, 20);
-            originX += localNameLabelWidth + 4;
-        } else {
-            nickNameLabelWidth = MIN(nickNameLabelWidth, self.bounds.size.width - originX - actorTextWidth - margin - 36);
-            self.nickNameLabel.frame = CGRectMake(originX, (cellHeight - 20)/2.0, nickNameLabelWidth, 20);
-            originX += nickNameLabelWidth + 4;
-        }
-        
-        self.actorBgView.frame = CGRectMake(originX, (cellHeight - 18)/2.0, actorTextWidth + 2 * 8, 18);
-        self.gradientLayer.frame = self.actorBgView.bounds;
-        self.actorLabel.frame = self.actorBgView.bounds;
-    } else {
-        if (!self.localUserLabel.hidden) {
-            self.nickNameLabel.frame = CGRectMake(originX, (cellHeight - 20)/2.0, self.bounds.size.width - originX - margin - localNameLabelWidth - 4, 20);
-            self.localUserLabel.frame = CGRectMake(CGRectGetMaxX(self.nickNameLabel.frame), (cellHeight - 20)/2.0 , localNameLabelWidth, 20);
-        } else {
-            self.nickNameLabel.frame = CGRectMake(originX, (cellHeight - 20)/2.0, self.bounds.size.width - originX - margin - 4, 20);
-        }
-    }
+    CGFloat margin = UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad ? 32 : 16;
+    self.avatarImageView.frame = CGRectMake(margin, (self.bounds.size.height - 34) / 2, 34, 34);
+    CGFloat x = CGRectGetMaxX(self.avatarImageView.frame) + 12;
+    self.nickNameLabel.frame = CGRectMake(x, 4, MAX(0, self.bounds.size.width - x - margin), MAX(0, self.bounds.size.height - 8));
 }
 
 #pragma mark - [ Public Method ]
 
 - (void)updateUser:(PLVChatUser *)user {
-    if (!user || ![user isKindOfClass:[PLVChatUser class]]) {
-        return;
-    }
-    
+    if (![user isKindOfClass:PLVChatUser.class]) { return; }
     self.user = user;
-    
-    // 配置头像
-    [self.avatarImageView sd_setImageWithURL:[NSURL URLWithString:self.user.avatarUrl]];
-    BOOL specialType = [PLVRoomUser isSpecialIdentityWithUserType:user.userType];
-    
-    // 配置头衔标志
-    self.actorBgView.hidden = !specialType;
-    self.actorLabel.hidden = !specialType;
-    self.actorLabel.text = user.actor;
-    
-    // 配置头衔背景渐变
-    if (specialType) {
-        UIColor *startColor = nil;
-        UIColor *endColor = nil;
-        [self getActorBgColorWithUserType:user.userType startColor:&startColor endColor:&endColor];
-        if (startColor && endColor) {
-            self.gradientLayer.colors = @[(__bridge id)startColor.CGColor, (__bridge id)endColor.CGColor];
-        }
-    }
-    
-    // 配置昵称文本
-    NSString *localUserViewerId = [PLVRoomDataManager sharedManager].roomData.roomUser.viewerId;
-    self.nickNameLabel.text = [self.user getDisplayNickname:[PLVRoomDataManager sharedManager].roomData.menuInfo.hideViewerNicknameEnabled loginUserId:localUserViewerId];
-    self.localUserLabel.hidden = !([PLVFdUtil checkStringUseable:localUserViewerId] && [self.user.userId isEqualToString:localUserViewerId]);
+    PLVRoomData *room = [PLVRoomDataManager sharedManager].roomData;
+    [self.avatarImageView sd_setImageWithURL:[NSURL URLWithString:user.avatarUrl]];
+    // 头衔与等级统一绘制，避免旧的角色头衔重复显示。
+    self.actorBgView.hidden = YES;
+    self.localUserLabel.hidden = YES;
+    NSString *name = [user getDisplayNickname:room.menuInfo.hideViewerNicknameEnabled loginUserId:room.roomUser.viewerId] ?: @"";
+    if ([user.userId isEqualToString:room.roomUser.viewerId]) { name = [name stringByAppendingString:PLVLocalizedString(@"（我）")]; }
+    NSMutableAttributedString *text = [[NSMutableAttributedString alloc] initWithString:[name stringByAppendingString:@" "] attributes:@{
+        NSFontAttributeName:[UIFont systemFontOfSize:14],
+        NSForegroundColorAttributeName:[UIColor.blackColor colorWithAlphaComponent:0.8]
+    }];
+    [text appendAttributedString:[PLVUserBadgeRenderer badgesForUser:user dark:NO]];
+    self.nickNameLabel.attributedText = text;
+    [self setNeedsLayout];
 }
 
 #pragma mark Getter & Setter
@@ -172,7 +125,9 @@
 - (UILabel *)nickNameLabel {
     if (!_nickNameLabel) {
         _nickNameLabel = [[UILabel alloc] init];
-        _nickNameLabel.font = [UIFont fontWithName:@"PingFangSC-Regula" size:14];
+        _nickNameLabel.font = [UIFont systemFontOfSize:14];
+        _nickNameLabel.numberOfLines = 2;
+        _nickNameLabel.lineBreakMode = NSLineBreakByTruncatingTail;
         _nickNameLabel.textColor = [PLVColorUtil colorFromHexString:@"#000000" alpha:0.8];
     }
     return _nickNameLabel;

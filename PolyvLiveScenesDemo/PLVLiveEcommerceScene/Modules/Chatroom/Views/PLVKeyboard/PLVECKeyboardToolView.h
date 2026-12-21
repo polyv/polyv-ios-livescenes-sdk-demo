@@ -38,6 +38,9 @@ typedef NS_ENUM(NSInteger, PLVECKeyboardToolMode) {
 
 @interface PLVECKeyboardToolView : UIView
 
+/// Send the complete atmosphere comment through the regular input permission checks and shared 1-second throttle.
+- (void)sendCommentAtmosphereText:(NSString *)text;
+
 @property (nonatomic, weak) id<PLVECKeyboardToolViewDelegate> delegate;
 
 /// 是否启用聊天室键盘 只对公聊有效

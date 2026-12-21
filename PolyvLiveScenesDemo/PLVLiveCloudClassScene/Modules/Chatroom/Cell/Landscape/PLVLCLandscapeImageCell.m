@@ -1,3 +1,4 @@
+#import "PLVUserBadgeRenderer.h"
 //
 //  PLVLCLandscapeImageCell.m
 //  PLVLiveScenesDemo
@@ -147,9 +148,6 @@
         content = user.userName;
         content = [content stringByAppendingString:PLVLocalizedString(@"（我）")];
     }
-    if (user.actor && [user.actor isKindOfClass:[NSString class]] && user.actor.length > 0) {
-        content = [NSString stringWithFormat:@"%@-%@", user.actor, content];
-    }
     content = [content stringByAppendingString:@"："];
     
     NSString *colorHexString = [user isUserSpecial] ? @"#FFD36D" : @"#6DA7FF";
@@ -158,7 +156,9 @@
                                     NSForegroundColorAttributeName:[PLVColorUtil colorFromHexString:colorHexString]
     };
     NSAttributedString *string = [[NSAttributedString alloc] initWithString:content attributes:attributeDict];
-    return string;
+    NSMutableAttributedString *result = [[PLVUserBadgeRenderer badgesForUser:user dark:YES] mutableCopy];
+    [result appendAttributedString:string];
+    return result;
 }
 
 /// 获取图片URL

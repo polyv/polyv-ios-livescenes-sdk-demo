@@ -1,3 +1,4 @@
+#import "PLVUserBadgeRenderer.h"
 //
 //  PLVRewardDisplayView.m
 //  PolyvCloudClassDemo
@@ -32,6 +33,7 @@
 @property (nonatomic, strong) PLVStrokeBorderLabel * numLabel;
 
 @property (nonatomic, strong) PLVRewardGoodsModel * model;
+@property (nonatomic, copy) NSArray *defaultBadgeGradientColors;
 
 @end
 
@@ -208,6 +210,24 @@
     }else{
         return nil;
     }
+}
+
+- (void)updateUserLevels:(NSArray<PLVUserLevel *> *)userLevels personName:(NSString *)personName {
+    NSArray *snapshot = [PLVUserLevel levelsWithValue:userLevels];
+    NSMutableAttributedString *text = [[PLVUserBadgeRenderer levels:snapshot dark:YES maximumWidth:140 * 0.55] mutableCopy];
+    [text appendAttributedString:[[NSAttributedString alloc] initWithString:personName ?: @"" attributes:@{NSFontAttributeName:self.nameLabel.font, NSForegroundColorAttributeName:UIColor.whiteColor}]];
+    self.nameLabel.attributedText = text;
+    NSArray<UIColor *> *colors = [PLVUserBadgeRenderer effectColorsForLevels:snapshot];
+    if (!self.defaultBadgeGradientColors) { self.defaultBadgeGradientColors = self.gradientBgLayer.colors; }
+    if (colors) {
+        self.gradientBgLayer.colors = @[(__bridge id)colors[0].CGColor, (__bridge id)colors[1].CGColor];
+        self.gradientBgLayer.locations = @[@0.28, @1];
+    } else {
+        self.gradientBgLayer.colors = self.defaultBadgeGradientColors;
+        self.gradientBgLayer.locations = @[@0, @1];
+    }
+    __weak typeof(self) weakSelf = self;
+    [PLVUserBadgeRenderer observeChangesForView:self refresh:^{ [weakSelf updateUserLevels:snapshot personName:personName]; }];
 }
 
 - (void)showNumAnimation{

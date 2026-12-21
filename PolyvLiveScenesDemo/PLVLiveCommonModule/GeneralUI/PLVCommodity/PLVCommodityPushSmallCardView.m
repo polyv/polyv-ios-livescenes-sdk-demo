@@ -143,7 +143,7 @@ static const CGFloat PLVCommodityPushCardNoImageMultilineDescHeight = 115.0;
         weakSelf.alpha = 1;
         weakSelf.frame = weakSelf.initialFrame;
     } completion:^(BOOL finished) {
-        weakSelf.hotSaleTipView.hidden = !weakSelf.productHotEffectEnabled;
+        weakSelf.hotSaleTipView.hidden = !(weakSelf.productHotEffectEnabled && weakSelf.clickTimes > 0);
         if (weakSelf.delegate && [weakSelf.delegate respondsToSelector:@selector(PLVCommodityPushSmallCardViewDidShow:)]) {
             [weakSelf.delegate PLVCommodityPushSmallCardViewDidShow:YES];
         }
@@ -199,7 +199,11 @@ static const CGFloat PLVCommodityPushCardNoImageMultilineDescHeight = 115.0;
         self.unincreaseTimes = self.clickTimes;
         self.clickTimes = PLV_SafeIntegerForDictKey(dict, @"times");
         plv_dispatch_main_async_safe(^{
-            [self startTipTitleLabelAnimate];
+            self.hotSaleTipView.hidden = !(self.productHotEffectEnabled && self.clickTimes > 0);
+            if (!self.hotSaleTipView.hidden) {
+                [self startTipTitleLabelAnimate];
+            }
+            [self setNeedsLayout];
         })
     }
 }
@@ -920,6 +924,7 @@ static const CGFloat PLVCommodityPushCardNoImageMultilineDescHeight = 115.0;
     self.needShow = YES;
     self.clickTimes = 0;
     self.unincreaseTimes = 0;
+    self.hotSaleTipView.hidden = YES;
     self.clickProductId = model.productId;
     [self stopSeckillCountdown];
     self.seckillBannerView.hidden = YES;

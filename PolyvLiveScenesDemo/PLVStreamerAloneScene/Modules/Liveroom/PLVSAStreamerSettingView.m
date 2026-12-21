@@ -563,6 +563,11 @@ PLVSAExternalDeviceSwitchSheetDelegate
 }
 
 /// 根据当前清晰度改变清晰度按钮标题和icon
+- (void)synchResolutionType:(PLVResolutionType)resolutionType streamQualityLevel:(NSString * _Nullable)streamQualityLevel {
+    self.resolutionType = resolutionType;
+    [self changeBitRateButtonTitleAndImageWithBitRate:resolutionType streamQualityLevel:streamQualityLevel];
+}
+
 - (void)changeBitRateButtonTitleAndImageWithBitRate:(PLVResolutionType)resolutionType streamQualityLevel:(NSString * _Nullable)streamQualityLevel {
     NSArray<PLVClientPushStreamTemplateVideoParams *> *videoParamsArray = [PLVLiveVideoConfig sharedInstance].videoParams;
     if ([PLVLiveVideoConfig sharedInstance].clientPushStreamTemplateEnabled &&

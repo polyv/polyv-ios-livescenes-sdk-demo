@@ -9,6 +9,7 @@
 #import <UIKit/UIKit.h>
 #import <Foundation/Foundation.h>
 #import "PLVRewardGoodsModel.h"
+#import <PLVLiveScenesSDK/PLVUserLevel.h>
 
 /// 直播场景
 typedef NS_ENUM(NSUInteger, PLVRewardDisplayManagerType) {
@@ -36,6 +37,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)addGoodsShowWithModel:(PLVRewardGoodsModel *)model
                      goodsNum:(NSInteger)goodsNum
                    personName:(NSString *)personName;
+
+- (void)addGoodsShowWithModel:(PLVRewardGoodsModel *)model goodsNum:(NSInteger)goodsNum personName:(NSString *)personName userLevels:(NSArray<PLVUserLevel *> *)userLevels;
 
 @end
 

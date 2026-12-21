@@ -11,7 +11,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class PLVECChatroomView, PLVChatModel;
+@class PLVECChatroomView, PLVChatModel, PLVProductHotBannerView;
 
 @protocol PLVECChatroomViewDelegate <NSObject>
 
@@ -58,6 +58,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// 聊天室视图
 @interface PLVECChatroomView : UIView
+@property (nonatomic, strong, nullable) PLVProductHotBannerView *productHotBannerView;
+- (BOOL)isHotBannerChatVisible;
 
 @property (nonatomic, weak) id<PLVECChatroomViewDelegate> delegate;
 

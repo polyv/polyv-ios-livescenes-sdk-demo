@@ -1314,6 +1314,11 @@ PLVSAAICardViewDelegate
 #pragma mark PLVSAToolbarAreaViewDelegate
 
 - (void)toolbarAreaViewDidLinkMicLayoutSwitchButton:(PLVSAToolbarAreaView *)toolbarAreaView layoutSwitchButtonSelected:(BOOL)selected {
+    if (!self.isGuest) {
+        [self moreInfoSheetDidTapMixLayoutButton:self.moreInfoSheet];
+        [self showLayoutSwitchGuideWithUserCount:0];
+        return;
+    }
     [self.linkMicWindowsView switchLinkMicWindowsLayoutSpeakerMode:selected linkMicWindowMainSpeaker:nil];
     [self showLayoutSwitchGuideWithUserCount:0];
 }
@@ -1436,6 +1441,10 @@ PLVSAAICardViewDelegate
 }
 
 - (void)moreInfoSheetDidTapMixLayoutButton:(PLVSAMoreInfoSheet *)moreInfoSheet {
+    PLVRoomData *roomData = [PLVRoomDataManager sharedManager].roomData;
+    if (roomData.roomUser.viewerType != PLVRoomUserTypeTeacher || !roomData.showMixLayoutButtonEnabled || !roomData.appStartMultiplexingLayoutEnabled) { return; }
+    [self.mixLayoutSheet updateMixLayoutType:[self.delegate streamerHomeViewCurrentMixLayoutType:self]];
+    [self.mixLayoutSheet updateBackgroundSelectedColorType:[self.delegate streamerHomeViewCurrentMixLayoutBackgroundColor:self]];
     [self.mixLayoutSheet showInView:self];
 }
 

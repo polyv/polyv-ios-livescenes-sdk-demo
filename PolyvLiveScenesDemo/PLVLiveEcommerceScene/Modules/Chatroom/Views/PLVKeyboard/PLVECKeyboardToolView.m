@@ -7,6 +7,7 @@
 //
 
 #import "PLVECKeyboardToolView.h"
+#import <PLVLiveScenesSDK/PLVLiveScenesSDK.h>
 #import "PLVECKeyboardTextView.h"
 #import "PLVECRepliedMsgView.h"
 #import "PLVECUtils.h"
@@ -15,6 +16,8 @@
 #import <PLVFoundationSDK/PLVFoundationSDK.h>
 
 @interface PLVECKeyboardToolView ()<UITextViewDelegate>
+
+@property (nonatomic, assign) NSTimeInterval lastTextSendTime;
 
 #pragma mark 数据
 /// keyboard 高度
@@ -168,13 +171,29 @@
 }
 
 /// 触发发送消息回调，隐藏面板
+- (void)sendCommentAtmosphereText:(NSString *)text {
+    if (!text.length || !self.enableChat || !self.enabledKeyboardTool || [PLVChatroomManager sharedManager].banned ||
+        [PLVRoomDataManager sharedManager].roomData.videoType != PLVChannelVideoType_Live ||
+        NSProcessInfo.processInfo.systemUptime - self.lastTextSendTime < 1) { return; }
+    if (self.delegate && [self.delegate respondsToSelector:@selector(keyboardToolView:sendText:replyModel:)]) {
+        self.lastTextSendTime = NSProcessInfo.processInfo.systemUptime;
+        // +1 is always a public Speak, even when the input is in question/reply mode.
+        PLVECKeyboardToolMode previousMode = self.keyboardToolMode;
+        self.keyboardToolMode = PLVECKeyboardToolModeNormal;
+        [self.delegate keyboardToolView:self sendText:text replyModel:nil];
+        self.keyboardToolMode = previousMode;
+    }
+}
+
 - (void)sendTextAndClearTextView {
+    if (NSProcessInfo.processInfo.systemUptime - self.lastTextSendTime < 1) { return; }
     if (!self.enabledChatKeyboardTool) {
         return;
     }
     if (self.textView.attributedText.length > 0) {
         NSString *text = [self.textView plvTextForRange:NSMakeRange(0, self.textView.attributedText.length)];
         if (self.delegate && [self.delegate respondsToSelector:@selector(keyboardToolView:sendText:replyModel:)]) {
+            self.lastTextSendTime = NSProcessInfo.processInfo.systemUptime;
             [self.delegate keyboardToolView:self sendText:text replyModel:self.replyModel];
         }
     }

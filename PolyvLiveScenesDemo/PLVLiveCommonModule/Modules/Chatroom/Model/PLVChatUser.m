@@ -11,6 +11,7 @@
 #import <PLVFoundationSDK/PLVColorUtil.h>
 
 @implementation PLVChatUser
+@synthesize userLevels = _userLevels;
 
 - (instancetype)initWithUserInfo:(NSDictionary *)userInfo {
     if (![userInfo isKindOfClass:NSDictionary.class]) {
@@ -41,6 +42,7 @@
             self.banned = PLV_SafeBoolForDictKey(userInfo, @"banned");
         }
         
+        self.userLevels = [PLVUserLevel levelsWithValue:userInfo[@"userLevels"]];
         self.userId = PLV_SafeStringForDictKey(userInfo, @"userId");
         self.userName = PLV_SafeStringForDictKey(userInfo, @"nick");
         self.micId = PLV_SafeStringForDictKey(userInfo, @"micId");
@@ -120,6 +122,7 @@
     chatUser.userName = playbackMsgUser.userName;
     chatUser.avatarUrl = playbackMsgUser.avatarUrl;
     chatUser.actor = playbackMsgUser.actor;
+    chatUser.userLevels = playbackMsgUser.userLevels;
     chatUser.role = playbackMsgUser.role;
     chatUser.userType = [PLVRoomUser userTypeWithUserTypeString:chatUser.role];
     chatUser.specialIdentity = [PLVRoomUser isSpecialIdentityWithUserType:chatUser.userType];
@@ -132,10 +135,31 @@
     chatUser.userName = user.userName;
     chatUser.avatarUrl = user.avatarUrl;
     chatUser.actor = user.actor;
+    chatUser.userLevels = user.userLevels;
+    chatUser.actorTextColor = user.actorTextColor;
+    chatUser.actorBackgroundColor = user.actorBackgroundColor;
     chatUser.role = user.role;
     chatUser.userType = [PLVFdUtil checkStringUseable:chatUser.role] ? [PLVRoomUser userTypeWithUserTypeString:chatUser.role] : user.userType;
     chatUser.specialIdentity = [PLVRoomUser isSpecialIdentityWithUserType:chatUser.userType];
     return chatUser;
 }
+
+- (PLVChatUser *)userByApplyingLoginInfo:(NSDictionary *)userInfo {
+    PLVChatUser *result = [PLVChatUser copyUser:self];
+    if (![userInfo isKindOfClass:NSDictionary.class] ||
+        ![userInfo[@"userId"] isKindOfClass:NSString.class] ||
+        ![self.userId isEqualToString:userInfo[@"userId"]]) { return result; }
+    PLVChatUser *received = [[PLVChatUser alloc] initWithUserInfo:userInfo];
+    if (userInfo[@"actor"] || userInfo[@"authorization"]) {
+        result.actor = received.actor;
+        result.actorTextColor = received.actorTextColor;
+        result.actorBackgroundColor = received.actorBackgroundColor;
+    }
+    result.userLevels = received.userLevels;
+    return result;
+}
+
+- (NSArray<PLVUserLevel *> *)userLevels { return _userLevels ?: @[]; }
+- (void)setUserLevels:(NSArray<PLVUserLevel *> *)userLevels { _userLevels = [PLVUserLevel levelsWithValue:userLevels]; }
 
 @end

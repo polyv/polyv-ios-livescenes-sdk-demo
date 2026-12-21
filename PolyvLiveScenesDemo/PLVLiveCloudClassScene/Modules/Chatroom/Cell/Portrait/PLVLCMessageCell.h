@@ -52,6 +52,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// 根据size获取气泡图层
 + (CAShapeLayer *)bubbleLayerWithSize:(CGSize)size;
 
++ (CGFloat)nicknameHeightWithUser:(PLVChatUser *)user cellWidth:(CGFloat)cellWidth;
+
 @end
 
 NS_ASSUME_NONNULL_END

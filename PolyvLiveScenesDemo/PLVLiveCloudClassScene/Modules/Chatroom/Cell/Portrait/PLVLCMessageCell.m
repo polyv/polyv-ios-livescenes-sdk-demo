@@ -1,3 +1,4 @@
+#import "PLVUserBadgeRenderer.h"
 //
 //  PLVLCMessageCell.m
 //  PLVLiveScenesDemo
@@ -22,6 +23,8 @@
     if (self) {
         self.backgroundColor = [UIColor clearColor];
         self.selectionStyle = UITableViewCellSelectionStyleNone;
+        __weak typeof(self) weakSelf = self;
+        [PLVUserBadgeRenderer observeChangesForView:self refresh:^{ [weakSelf updateWithModel:weakSelf.model loginUserId:weakSelf.loginUserId cellWidth:weakSelf.cellWidth]; }];
         
         [self.contentView addSubview:self.avatarImageView];
         [self.contentView addSubview:self.nickLabel];
@@ -43,7 +46,7 @@
     self.avatarImageView.frame = CGRectMake(originX, originY, 40, 40);
     
     originX += self.avatarImageView.frame.size.width + 8; // 头像于昵称间距为8
-    self.nickLabel.frame = CGRectMake(originX, originY, self.cellWidth - originX - xPadding, 15);
+    self.nickLabel.frame = CGRectMake(originX, originY, self.cellWidth - originX - xPadding, [PLVLCMessageCell nicknameHeightWithUser:self.model.user cellWidth:self.cellWidth]);
 }
 
 #pragma mark - Getter
@@ -60,6 +63,8 @@
 - (UILabel *)nickLabel {
     if (!_nickLabel) {
         _nickLabel = [[UILabel alloc] init];
+        _nickLabel.numberOfLines = 0;
+        _nickLabel.lineBreakMode = NSLineBreakByWordWrapping;
     }
     return _nickLabel;
 }
@@ -116,9 +121,6 @@
     }
     
     NSString *content = [user getDisplayNickname:[PLVRoomDataManager sharedManager].roomData.menuInfo.hideViewerNicknameEnabled loginUserId:[PLVRoomDataManager sharedManager].roomData.roomUser.viewerId];
-    if (user.actor && [user.actor isKindOfClass:[NSString class]] && user.actor.length > 0) {
-        content = [NSString stringWithFormat:@"%@-%@", user.actor, content];
-    }
     
     if (user.userId && [user.userId isKindOfClass:[NSString class]] &&
         loginUserId && [loginUserId isEqualToString:user.userId]) {
@@ -131,7 +133,9 @@
                                     NSForegroundColorAttributeName:[PLVColorUtil colorFromHexString:colorHexString]
     };
     NSAttributedString *string = [[NSAttributedString alloc] initWithString:content attributes:attributeDict];
-    return string;
+    NSMutableAttributedString *result = [[PLVUserBadgeRenderer badgesForUser:user dark:YES] mutableCopy];
+    [result appendAttributedString:string];
+    return result;
 }
 
 #pragma mark - 高度计算
@@ -241,6 +245,17 @@
         [menuController setTargetRect:rect inView:self];
         [menuController setMenuVisible:YES animated:YES];
     }
+}
+
++ (CGFloat)nicknameHeightWithUser:(PLVChatUser *)user cellWidth:(CGFloat)cellWidth {
+    CGFloat padding = UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad ? 20 : 16;
+    CGFloat width = MAX(1, cellWidth - padding * 2 - 48);
+    NSAttributedString *text = [self nickLabelAttributedStringWithUser:user loginUserId:[PLVRoomDataManager sharedManager].roomData.roomUser.viewerId];
+    UILabel *measurement = [UILabel new];
+    measurement.numberOfLines = 0;
+    measurement.lineBreakMode = NSLineBreakByWordWrapping;
+    measurement.attributedText = text;
+    return MAX(15, ceil([measurement sizeThatFits:CGSizeMake(width, CGFLOAT_MAX)].height));
 }
 
 @end

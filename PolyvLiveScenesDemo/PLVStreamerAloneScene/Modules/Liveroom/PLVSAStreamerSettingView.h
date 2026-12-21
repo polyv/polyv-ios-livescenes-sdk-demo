@@ -55,6 +55,9 @@
 /// 同步外接设备开启
 - (void)synchExternalDeviceEnabled:(BOOL)enabled;
 
+/// 同步当前清晰度与推流质量等级显示
+- (void)synchResolutionType:(PLVResolutionType)resolutionType streamQualityLevel:(NSString * _Nullable)streamQualityLevel;
+
 /// 主动隐藏外部设备页面
 - (void)externalDeviceSwitchSheetViewDismiss;
 

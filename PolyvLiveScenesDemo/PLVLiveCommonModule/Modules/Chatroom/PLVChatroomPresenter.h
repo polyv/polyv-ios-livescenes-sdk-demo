@@ -7,6 +7,8 @@
 //
 
 #import <Foundation/Foundation.h>
+#import "PLVCommentAtmosphere.h"
+#import "PLVChatBehaviorReminder.h"
 #import <UIKit/UIKit.h>
 #import <PLVLiveScenesSDK/PLVLiveScenesSDK.h>
 #import "PLVChatModel.h"
@@ -130,6 +132,12 @@ NS_ASSUME_NONNULL_BEGIN
  4. 监听socket关于聊天消息的接收与删除，并把新消息封装成数据模型，然后通过回调通知scene层
  */
 @interface PLVChatroomPresenter : NSObject
+
+/// Only created by watching views; streamer presenters do not collect atmosphere messages.
+@property (nonatomic, strong, readonly) PLVCommentAtmosphere *commentAtmosphere;
+
+/// 由观看端列表创建，共享于同一 presenter 的横竖屏聊天列表，不进入聊天历史。
+@property (nonatomic, strong, readonly) PLVChatBehaviorReminder *behaviorReminder;
 
 @property (nonatomic, weak) id<PLVChatroomPresenterProtocol> delegate;
 

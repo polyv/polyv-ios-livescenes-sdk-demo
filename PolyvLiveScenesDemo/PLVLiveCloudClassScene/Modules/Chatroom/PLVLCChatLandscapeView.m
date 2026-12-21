@@ -7,6 +7,7 @@
 //
 
 #import "PLVLCChatLandscapeView.h"
+#import "PLVChatBehaviorFooter.h"
 #import "PLVRoomDataManager.h"
 #import "PLVLCLandscapeNewMessageView.h"
 #import "PLVLCUtils.h"
@@ -40,6 +41,7 @@ UITableViewDataSource
 
 /// 聊天列表
 @property (nonatomic, strong) UITableView *tableView;
+@property (nonatomic, strong) PLVChatBehaviorFooter *behaviorFooter;
 /// 聊天室列表上次滚动结束时的contentOffset
 @property (nonatomic, assign) CGPoint lastContentOffset;
 /// 聊天室列表顶部加载更多控件
@@ -69,6 +71,14 @@ UITableViewDataSource
         [self addOrientationObserver];
         
         [self addSubview:self.tableView];
+        if ([PLVRoomDataManager sharedManager].roomData.videoType == PLVChannelVideoType_Live) {
+            PLVChatBehaviorReminder *reminder = [PLVLCChatroomViewModel sharedViewModel].presenter.behaviorReminder;
+            self.behaviorFooter = [[PLVChatBehaviorFooter alloc]
+                initWithTableView:self.tableView
+              visibilityContainer:self
+                         reminder:reminder
+                            style:PLVChatBehaviorFooterStyleCloudClassLandscape];
+        }
         [self addSubview:self.receiveNewMessageView];
         
         [self.layer setMask:self.gradientLayer];
@@ -100,6 +110,7 @@ UITableViewDataSource
     }
     
     [PLVLCChatroomViewModel sharedViewModel].tableViewWidthForH = self.tableView.frame.size.width;
+    [self.behaviorFooter update];
     
     BOOL fullScreen = [UIScreen mainScreen].bounds.size.width > [UIScreen mainScreen].bounds.size.height;
     if (!fullScreen) {
@@ -262,10 +273,8 @@ UITableViewDataSource
 #pragma mark - Private Method
 
 - (void)scrollsToBottom:(BOOL)animated {
-    CGFloat offsetY = self.tableView.contentSize.height - self.tableView.bounds.size.height;
-    if (offsetY < 0.0) {
-        offsetY = 0.0;
-    }
+    CGFloat offsetY = MAX(-self.tableView.adjustedContentInset.top,
+                         self.tableView.contentSize.height + self.tableView.adjustedContentInset.bottom - self.tableView.bounds.size.height);
     [self.tableView setContentOffset:CGPointMake(0.0, offsetY) animated:animated];
 }
 
@@ -725,6 +734,7 @@ UITableViewDataSource
 }
 
 - (void)scrollViewDidScroll:(UIScrollView *)scrollView {
+    [self.behaviorFooter update];
     BOOL up = scrollView.contentOffset.y < self.lastContentOffset.y;
     if (self.lastContentOffset.y <= 0 && scrollView.contentOffset.y <= 0) {
         up = YES;

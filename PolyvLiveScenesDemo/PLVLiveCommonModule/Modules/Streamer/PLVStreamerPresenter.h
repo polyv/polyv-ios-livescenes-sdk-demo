@@ -192,8 +192,18 @@ typedef NS_ENUM(NSInteger, PLVStreamerPresenterErrorCode) {
 /// 当前 推流质量等级
 @property (nonatomic, copy, readonly) NSString *streamQualityLevel;
 
-/// 当前 连麦布局模式 (值不为 1、2、3 的情况下，默认以 PLVRTCStreamerMixLayoutType_Single 作替代使用)
+/// 当前 连麦布局模式 (值不为 1、2、3、4、5 的情况下，默认以 PLVRTCStreamerMixLayoutType_Single 作替代使用)
 @property (nonatomic, assign, readonly) PLVRTCStreamerMixLayoutType mixLayoutType;
+/// 默认 Legacy，纯视频讲师设为 Alone。
+@property (nonatomic, assign) PLVRTCStreamerLayoutScene layoutScene;
+/// 由支持新版布局的纯视频讲师场景显式开启，旧版 UI 默认关闭。
+@property (nonatomic, assign) BOOL adaptiveLayoutEnabled;
+#if DEBUG
+/// 返回走查使用的完整可见成员快照，不修改实际混流名单。
+- (NSArray<PLVRTCStreamerMixUser *> *)previewMixUsers;
+#endif
+/// SDK 最近发布的不可变布局快照。
+@property (nonatomic, strong, readonly, nullable) PLVRTCStreamerLayoutResult *layoutResult;
 
 /// 当前连麦布局背景
 @property (nonatomic, copy, readonly) NSString *mixLayoutBackgroundImageUrl;
@@ -371,6 +381,17 @@ typedef NS_ENUM(NSInteger, PLVStreamerPresenterErrorCode) {
 ///
 /// @param streamQualityLevel 推流质量等级
 - (void)setupStreamQualityLevel:(NSString *)streamQualityLevel;
+
+/// 当前缓存的试用版开播权益状态（来自 SDK）
+@property (nonatomic, strong, readonly, nullable) PLVTrialLiveStatusModel *trialLiveStatus;
+
+/// 校验目标推流参数是否符合试用版常规直播清晰度与码率上限
+- (PLVTrialLiveLimitReason)validateTrialVideoWidth:(NSInteger)width
+                                            height:(NSInteger)height
+                                       bitrateKbps:(NSInteger)bitrateKbps;
+
+/// 根据试用限制原因获取标准提示文案
+- (NSString *)trialLiveMessageForReason:(PLVTrialLiveLimitReason)reason;
 
 /// 配置视频流画质偏好
 - (void)setupVideoQosPreference:(PLVBRTCVideoQosPreference)qosPreference;
@@ -724,10 +745,10 @@ typedef NS_ENUM(NSInteger, PLVStreamerPresenterErrorCode) {
 /// @param currentRemotePushDuration 当前远端 已推流时长 (单位秒，带小数，可精确至毫秒；具体解释可见 [currentRemotePushDuration] 属性说明)
 - (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter currentRemotePushDuration:(NSTimeInterval)currentRemotePushDuration;
 
-/// 更新 连麦布局 失败回调
-///
-/// @param presenter 推流管理器
-/// @param type 当前连麦布局
+/// 纯视频布局变化回调，在主线程执行。
+- (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter didUpdateLayoutResult:(PLVRTCStreamerLayoutResult *)result;
+
+/// 更新连麦布局失败回调，type 为恢复后的有效布局。
 - (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter updateMixLayoutDidOccurError:(PLVRTCStreamerMixLayoutType)type;
 
 /// 更新 连麦布局 背景图 失败回调
@@ -912,6 +933,26 @@ typedef NS_ENUM(NSInteger, PLVStreamerPresenterErrorCode) {
 /// @param presenter 推流管理器
 /// @param error 错误对象
 - (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter beautyProcessDidOccurError:(NSError *)error;
+
+#pragma mark 试用版开播权益限制事件
+
+/// 开播、续播或参数设置被试用版权益限制拦截
+- (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter
+ trialLiveDidBlockWithReason:(PLVTrialLiveLimitReason)reason
+                      status:(nullable PLVTrialLiveStatusModel *)status
+                     message:(NSString *)message;
+
+/// 单场推流剩余 10 / 5 / 1 分钟提醒
+- (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter
+trialLiveDidRemindRemainingMinutes:(NSInteger)remainingMinutes
+           sessionMaxMinutes:(NSInteger)sessionMaxMinutes
+                     message:(NSString *)message;
+
+/// 单场推流到达试用上限，SDK 已自动停止推流，通知场景层同步下课与结束 UI
+- (void)plvStreamerPresenter:(PLVStreamerPresenter *)presenter
+trialLiveDidReachLimitWithReason:(PLVTrialLiveLimitReason)reason
+                         status:(nullable PLVTrialLiveStatusModel *)status
+                        message:(NSString *)message;
 
 @end
 

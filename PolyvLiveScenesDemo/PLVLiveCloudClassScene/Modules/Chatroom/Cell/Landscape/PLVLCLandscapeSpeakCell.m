@@ -1,3 +1,4 @@
+#import "PLVUserBadgeRenderer.h"
 //
 //  PLVLCLandscapeSpeakCell.m
 //  PLVLiveScenesDemo
@@ -137,9 +138,6 @@
         loginUserId && [loginUserId isKindOfClass:[NSString class]] && [loginUserId isEqualToString:user.userId]) {
         content = [content stringByAppendingString:PLVLocalizedString(@"（我）")];
     }
-    if (user.actor && [user.actor isKindOfClass:[NSString class]] && user.actor.length > 0) {
-        content = [NSString stringWithFormat:@"%@-%@", user.actor, content];
-    }
     content = [content stringByAppendingString:@"："];
     
     if (![PLVFdUtil checkStringUseable:content]) {
@@ -152,6 +150,7 @@
     NSMutableAttributedString *emojiContentString = [[PLVEmoticonManager sharedManager] converEmoticonTextToEmotionFormatText:conentString font:[UIFont systemFontOfSize:22.0]];
     
     NSMutableAttributedString *contentLabelString = [[NSMutableAttributedString alloc] init];
+    [contentLabelString appendAttributedString:[PLVUserBadgeRenderer badgesForUser:user dark:YES]];
     [contentLabelString appendAttributedString:nickNameString];
     [contentLabelString appendAttributedString:[emojiContentString copy]];
     return contentLabelString;

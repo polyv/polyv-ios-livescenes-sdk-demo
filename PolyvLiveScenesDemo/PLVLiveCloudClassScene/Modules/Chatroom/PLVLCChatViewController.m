@@ -1,3 +1,4 @@
+#import "PLVUserBadgeRenderer.h"
 //
 //  PLVLCChatViewController.m
 //  PLVLiveScenesDemo
@@ -7,6 +8,9 @@
 //
 
 #import "PLVLCChatViewController.h"
+#import "PLVChatBehaviorFooter.h"
+#import "PLVCommentAtmosphereView.h"
+#import "PLVProductHotBannerView.h"
 #import "PLVLCKeyboardToolView.h"
 #import "PLVLCNewMessageView.h"
 #import "PLVLCWelcomeView.h"
@@ -91,6 +95,8 @@ UITableViewDataSource
 @property (nonatomic, assign) BOOL playbackEnable;
 /// 弱引用首页持有的聊天回放viewModel
 @property (nonatomic, weak) PLVLCChatroomPlaybackViewModel *playbackViewModel;
+@property (nonatomic, strong) PLVCommentAtmosphereView *commentAtmosphereView;
+@property (nonatomic, strong) PLVChatBehaviorFooter *behaviorFooter;
 @property (nonatomic, strong) UIImageView *bgImageView; // 默认背景图
 
 @end
@@ -118,6 +124,19 @@ UITableViewDataSource
         [self.view addSubview:self.notifyView];
         [self.view addSubview:self.lotteryWidgetView];
         [self.view addSubview:self.luckyBagWidgetView];
+        if (roomData.videoType == PLVChannelVideoType_Live) {
+            PLVChatBehaviorReminder *reminder = [PLVLCChatroomViewModel sharedViewModel].presenter.behaviorReminder;
+            self.behaviorFooter = [[PLVChatBehaviorFooter alloc]
+                initWithTableView:self.tableView
+              visibilityContainer:self.view
+                         reminder:reminder
+                            style:PLVChatBehaviorFooterStyleCloudClassPortrait];
+            self.commentAtmosphereView = [[PLVCommentAtmosphereView alloc] initWithAtmosphere:[PLVLCChatroomViewModel sharedViewModel].presenter.commentAtmosphere];
+            self.commentAtmosphereView.showsBackgroundMask = YES;
+            __weak typeof(self) weakSelf = self;
+            self.commentAtmosphereView.sendComment = ^(NSString *text) { [weakSelf.keyboardToolView sendCommentAtmosphereText:text]; };
+            [self.view addSubview:self.commentAtmosphereView];
+        }
     }
 }
 
@@ -161,6 +180,8 @@ UITableViewDataSource
 }
 
 - (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    [self.behaviorFooter update];
     if (!self.hasLayoutSubView) { // 初次布局
         self.bgImageView.frame = self.view.bounds;
         CGFloat height = [self.keyboardToolView getKeyboardToolViewHeight] + P_SafeAreaBottomEdgeInsets();
@@ -229,14 +250,53 @@ UITableViewDataSource
 - (void)refreshTableViewFrame {
     CGFloat height = [self.keyboardToolView getKeyboardToolViewHeight] + P_SafeAreaBottomEdgeInsets();
     self.tableView.frame = CGRectMake(0, 0, CGRectGetWidth(self.view.bounds), CGRectGetHeight(self.view.bounds) - height);
+    [self refreshCommentAtmosphereFrame];
     
     [PLVLCChatroomViewModel sharedViewModel].tableViewWidthForV = self.tableView.frame.size.width;
+}
+
+- (void)setProductHotBannerView:(PLVProductHotBannerView *)productHotBannerView {
+    if (_productHotBannerView == productHotBannerView) { return; }
+    [_productHotBannerView removeFromSuperview];
+    _productHotBannerView = productHotBannerView;
+    if (productHotBannerView) {
+        __weak typeof(self) weakSelf = self;
+        productHotBannerView.getChatVisible = ^BOOL { return ![weakSelf currentIsFullScreen] && weakSelf.tableView.window && !weakSelf.tableView.hidden; };
+        productHotBannerView.visibilityDidChange = ^{ [weakSelf refreshCommentAtmosphereFrame]; };
+        [self.view addSubview:productHotBannerView];
+    }
+    [self refreshCommentAtmosphereFrame];
+}
+
+- (void)refreshCommentAtmosphereFrame {
+    CGFloat originY = self.notifyMarqueeView.hidden ? 0 : CGRectGetMaxY(self.notifyMarqueeView.frame);
+    if (!self.welcomeView.hidden) { originY = MAX(originY, CGRectGetMaxY(self.welcomeView.frame)); }
+    self.productHotBannerView.frame = CGRectMake(0, originY + 6, CGRectGetWidth(self.view.bounds), 60);
+    BOOL showing = self.productHotBannerView.showing;
+    CGFloat bannerBottom = CGRectGetMaxY(self.productHotBannerView.frame);
+    if (self.commentAtmosphereView.superview != self.view) { return; }
+    // 公告、热卖横幅、评论氛围依次排列，保留各自独立展示通道。
+    // commentAtmosphereView 开启背景遮罩时内部卡片自带 12pt 顶部 inset，抵消多余留白使横幅与氛围条视觉间距保持 8pt。
+    CGFloat atmosphereTop = showing ? (bannerBottom - (self.commentAtmosphereView.showsBackgroundMask ? 4 : -8)) : originY;
+    CGFloat availableHeight = MAX(0, CGRectGetMaxY(self.tableView.frame) - atmosphereTop);
+    self.commentAtmosphereView.frame = CGRectMake(0, atmosphereTop, CGRectGetWidth(self.view.bounds), MIN(58, availableHeight));
+    if (self.productHotBannerView.superview == self.view) {
+        [self.view bringSubviewToFront:self.productHotBannerView];
+    }
+}
+
+- (void)restoreCommentAtmosphereLayout {
+    self.commentAtmosphereView.showsBackgroundMask = YES;
+    self.commentAtmosphereView.hidden = NO;
+    if (self.commentAtmosphereView.superview != self.view) {
+        [self.commentAtmosphereView moveToSuperview:self.view frame:CGRectMake(0, 0, CGRectGetWidth(self.view.bounds), 58)];
+    }
+    [self refreshCommentAtmosphereFrame];
 }
 
 - (void)refreshReceiveNewMessageViewFrame {
     self.receiveNewMessageView.frame = CGRectMake(0, self.keyboardToolView.frame.origin.y - 28, CGRectGetWidth(self.view.bounds), 28);
 }
-
 
 #pragma mark - Getter & Setter
 
@@ -546,13 +606,12 @@ UITableViewDataSource
     self.notifyMarqueeView.frame = CGRectMake(0, 0, CGRectGetWidth(self.view.bounds), 40);
     CGFloat welcomeOriginY = self.notifyMarqueeView.hidden ? 0 : 40;
     self.welcomeView.frame = CGRectMake(0, welcomeOriginY, CGRectGetWidth(self.view.bounds), 24);
+    [self refreshCommentAtmosphereFrame];
 }
 
 - (void)scrollsToBottom:(BOOL)animated {
-    CGFloat offsetY = self.tableView.contentSize.height - self.tableView.bounds.size.height;
-    if (offsetY < 0.0) {
-        offsetY = 0.0;
-    }
+    CGFloat offsetY = MAX(-self.tableView.adjustedContentInset.top,
+                         self.tableView.contentSize.height + self.tableView.adjustedContentInset.bottom - self.tableView.bounds.size.height);
     [self.tableView setContentOffset:CGPointMake(0.0, offsetY) animated:animated];
 }
 
@@ -819,7 +878,7 @@ UITableViewDataSource
     
     if (string.length > 0) {
         [self arrangeTopMarqueeViewFrame];
-        [self.welcomeView showWelcomeWithMessage:[self welcomeMessageWithNickName:string]];
+        [self.welcomeView showWelcomeWithMessage:[self welcomeMessageWithNickName:string] userLevels:userArray.firstObject.userLevels ?: @[]];
     }
 }
 
@@ -829,7 +888,7 @@ UITableViewDataSource
     return [message contentWithTemplate:effect.joinVisitEffectTip];
 }
 
-- (void)chatroomManager_signInSuccessWithNickname:(NSString *)nickname {
+- (void)chatroomManager_signInSuccessWithNickname:(NSString *)nickname userLevels:(NSArray<PLVUserLevel *> *)userLevels {
     if (![PLVFdUtil checkStringUseable:nickname]) {
         return;
     }
@@ -849,7 +908,7 @@ UITableViewDataSource
     displayName = [self messageEffectDisplayNickName:displayName];
     NSString *message = [self checkinMessageWithNickName:displayName];
     [self arrangeTopMarqueeViewFrame];
-    [self.welcomeView showWelcomeWithMessage:message];
+    [self.welcomeView showWelcomeWithMessage:message userLevels:userLevels];
 }
 
 - (NSString *)checkinMessageWithNickName:(NSString *)nickName {
@@ -858,12 +917,12 @@ UITableViewDataSource
     return [message contentWithTemplate:effect.checkinInteractionEffectTip];
 }
 
-- (void)chatroomManager_productClickEffectMessage:(NSString *)message {
+- (void)chatroomManager_productClickEffectMessage:(NSString *)message userLevels:(NSArray<PLVUserLevel *> *)userLevels {
     if (![PLVFdUtil checkStringUseable:message]) {
         return;
     }
     [self arrangeTopMarqueeViewFrame];
-    [self.welcomeView showWelcomeWithMessage:message];
+    [self.welcomeView showWelcomeWithMessage:message userLevels:userLevels];
 }
 
 - (void)chatroomManager_updateLuckyBagWidgetInfo:(NSDictionary *)dict {
@@ -901,7 +960,7 @@ UITableViewDataSource
             unick = [firstChar stringByAppendingString:stars];
         }
         PLVRewardGoodsModel *model = [PLVRewardGoodsModel modelWithSocketObject:modelDict];
-        [self.rewardDisplayManager addGoodsShowWithModel:model goodsNum:num personName:unick];
+        [self.rewardDisplayManager addGoodsShowWithModel:model goodsNum:num personName:unick userLevels:[PLVUserLevel levelsWithValue:PLV_SafeDictionaryForDictKey(modelDict, @"rewardUser")[@"userLevels"]]];
     }
 }
 
@@ -1234,6 +1293,7 @@ UITableViewDataSource
 }
 
 - (void)scrollViewDidScroll:(UIScrollView *)scrollView {
+    [self.behaviorFooter update];
     BOOL up = scrollView.contentOffset.y < self.lastContentOffset.y;
     if (self.lastContentOffset.y <= 0 && scrollView.contentOffset.y <= 0) {
         up = YES;
@@ -1260,7 +1320,8 @@ UITableViewDataSource
 - (void)keyboardToolView:(PLVLCKeyboardToolView *)toolView sendText:(NSString *)text replyModel:(PLVChatModel *)replyModel {
     BOOL success = [[PLVLCChatroomViewModel sharedViewModel] sendSpeakMessage:text replyChatModel:replyModel];
     if (!success) {
-        [PLVLCUtils showHUDWithTitle:PLVLocalizedString(@"消息发送失败") detail:@"" view:self.view];
+        UIView *messageHost = self.commentAtmosphereView.superview ?: self.view;
+        [PLVLCUtils showHUDWithTitle:PLVLocalizedString(@"消息发送失败") detail:@"" view:messageHost];
     }
 }
 
@@ -1455,6 +1516,10 @@ UITableViewDataSource
 
 - (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
     [picker dismissViewControllerAnimated:YES completion:nil];
+}
+
+- (void)chatroomManager_additionalUserEffect:(PLVMessageEffectMessage *)message {
+    [self.welcomeView showWelcomeWithMessage:message.content userLevels:message.userLevels];
 }
 
 @end

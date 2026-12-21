@@ -1,3 +1,4 @@
+#import "PLVUserBadgeRenderer.h"
 //
 //  PLVLCWelcomeView.m
 //  PLVLiveScenesDemo
@@ -14,6 +15,9 @@
 @interface PLVLCWelcomeView ()
 
 @property (nonatomic, strong) UIView *contentView;
+@property (nonatomic, copy) NSArray *defaultGradientColors;
+@property (nonatomic, copy) NSString *badgeMessage;
+@property (nonatomic, copy) NSArray<PLVUserLevel *> *badgeLevels;
 @property (nonatomic, strong) UILabel *marqueeLabel;
 @property (nonatomic, strong) UIImageView *leftStarsImageView;
 @property (nonatomic, strong) UIImageView *rightStarsImageView;
@@ -36,8 +40,24 @@
         [self.contentView addSubview:self.leftStarsImageView];
         [self.contentView addSubview:self.rightStarsImageView];
         [self.layer insertSublayer:self.gradientLayer atIndex:0];
+        self.defaultGradientColors = self.gradientLayer.colors;
+        __weak typeof(self) weakSelf = self;
+        [PLVUserBadgeRenderer observeChangesForView:self refresh:^{ [weakSelf updateBadgeText]; }];
     }
     return self;
+}
+
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    // 只更新内容尺寸及内部布局，不改动进出场动画的横向位置。
+    CGRect contentFrame = self.contentView.frame;
+    if (!CGSizeEqualToSize(contentFrame.size, self.bounds.size)) {
+        contentFrame.size = self.bounds.size;
+        self.contentView.frame = contentFrame;
+    }
+    self.gradientLayer.frame = self.bounds;
+    [self updateBadgeText];
+    [self layoutMarqueeContent];
 }
 
 #pragma mark - Getter & Setter
@@ -98,12 +118,21 @@
 }
 
 - (void)showWelcomeWithMessage:(NSString *)message {
+    [self showWelcomeWithMessage:message userLevels:@[]];
+}
+
+- (void)showWelcomeWithMessage:(NSString *)message userLevels:(NSArray<PLVUserLevel *> *)userLevels {
     if (![PLVFdUtil checkStringUseable:message]) {
         return;
     }
 
     NSString *welcomeMessage = [message copy];
-    self.marqueeLabel.text = welcomeMessage;
+    self.badgeMessage = welcomeMessage;
+    self.badgeLevels = [PLVUserLevel levelsWithValue:userLevels];
+    NSArray<UIColor *> *colors = [PLVUserBadgeRenderer effectColorsForLevels:self.badgeLevels];
+    self.gradientLayer.colors = colors ? @[(__bridge id)colors[0].CGColor, (__bridge id)colors[1].CGColor] : self.defaultGradientColors;
+    self.gradientLayer.locations = colors ? @[@0.28, @1] : @[@0, @0.3, @0.7, @1];
+    [self updateBadgeText];
     
     [self beginAnimation];
 }
@@ -112,24 +141,13 @@
 
 - (void)beginAnimation {
     self.hidden = NO;
-    
     self.contentView.frame = self.bounds;
-    self.gradientLayer.frame = self.contentView.bounds;
-    
-    CGFloat padding = 64 + 16;
-    CGFloat maxLabelWidth = self.bounds.size.width - padding;
-    CGFloat labelWidth = [self.marqueeLabel sizeThatFits:CGSizeMake(MAXFLOAT, 24)].width;
-    
-    if (labelWidth > maxLabelWidth) {
-        labelWidth = maxLabelWidth;
-    }
-        
+    [self setNeedsLayout];
+    [self layoutIfNeeded];
+
     CGRect contentViewRect = CGRectMake(0, 0, self.bounds.size.width, self.bounds.size.height);
     contentViewRect.origin.x += contentViewRect.size.width;
     self.contentView.frame = contentViewRect;
-    self.marqueeLabel.frame = CGRectMake(CGRectGetMidX(self.contentView.bounds) - labelWidth / 2, 0, labelWidth, 24);
-    self.leftStarsImageView.frame = CGRectMake(CGRectGetMinX(self.marqueeLabel.frame) - 8 - 16, (CGRectGetHeight(self.bounds) - 15) / 2, 16, 15);
-    self.rightStarsImageView.frame = CGRectMake(CGRectGetMaxX(self.marqueeLabel.frame) + 8, CGRectGetMinY(self.leftStarsImageView.frame), 16, 15);
 
     __weak typeof(self) weakSelf = self;
     [UIView animateWithDuration:2.0 delay:0.0 options:UIViewAnimationOptionCurveEaseInOut animations:^{
@@ -138,6 +156,14 @@
     
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(animationFinish) object:nil];
     [self performSelector:@selector(animationFinish) withObject:nil afterDelay:4.0];
+}
+
+- (void)layoutMarqueeContent {
+    CGFloat maxLabelWidth = MAX(0, CGRectGetWidth(self.bounds) - 80);
+    CGFloat labelWidth = MIN(maxLabelWidth, [self.marqueeLabel sizeThatFits:CGSizeMake(CGFLOAT_MAX, 24)].width);
+    self.marqueeLabel.frame = CGRectMake(CGRectGetMidX(self.contentView.bounds) - labelWidth / 2, 0, labelWidth, 24);
+    self.leftStarsImageView.frame = CGRectMake(CGRectGetMinX(self.marqueeLabel.frame) - 24, (CGRectGetHeight(self.bounds) - 15) / 2, 16, 15);
+    self.rightStarsImageView.frame = CGRectMake(CGRectGetMaxX(self.marqueeLabel.frame) + 8, CGRectGetMinY(self.leftStarsImageView.frame), 16, 15);
 }
 
 - (void)animationFinish {
@@ -149,6 +175,12 @@
     } completion:^(BOOL finished) {
         weakSelf.hidden = YES;
     }];
+}
+
+- (void)updateBadgeText {
+    NSMutableAttributedString *text = [[PLVUserBadgeRenderer levels:self.badgeLevels dark:YES maximumWidth:MAX(0, self.bounds.size.width * 0.55)] mutableCopy];
+    [text appendAttributedString:[[NSAttributedString alloc] initWithString:self.badgeMessage ?: @"" attributes:@{NSFontAttributeName:self.marqueeLabel.font, NSForegroundColorAttributeName:UIColor.whiteColor}]];
+    self.marqueeLabel.attributedText = text;
 }
 
 @end

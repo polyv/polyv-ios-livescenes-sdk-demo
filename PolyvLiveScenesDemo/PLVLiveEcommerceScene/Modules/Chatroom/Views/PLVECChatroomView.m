@@ -1,3 +1,4 @@
+#import "PLVUserBadgeRenderer.h"
 //
 //  PLVChatroomView.m
 //  PLVLiveEcommerceDemo
@@ -8,6 +9,8 @@
 
 #import "PLVECChatroomView.h"
 #import "PLVECWelcomView.h"
+#import "PLVCommentAtmosphereView.h"
+#import "PLVProductHotBannerView.h"
 #import "PLVECChatroomMessageView.h"
 #import "PLVECKeyboardToolView.h"
 #import "PLVECUtils.h"
@@ -27,6 +30,8 @@ PLVECKeyboardToolViewDelegate,
 PLVECChatroomMessageViewDelegate,
 PLVRoomDataManagerProtocol
 >
+
+@property (nonatomic, strong) PLVCommentAtmosphereView *commentAtmosphereView;
 
 /// 聊天列表
 @property (nonatomic, strong) PLVECChatroomMessageView *messageView;
@@ -103,9 +108,13 @@ PLVRoomDataManagerProtocol
             if (self.enableQuiz) {
                 [self addSubview:self.receiveAQMessageImgView];
             }
-            [self updateChatMenuDisplay];
-            [[PLVRoomDataManager sharedManager] addDelegate:self delegateQueue:dispatch_get_main_queue()];
+            self.commentAtmosphereView = [[PLVCommentAtmosphereView alloc] initWithAtmosphere:[PLVECChatroomViewModel sharedViewModel].presenter.commentAtmosphere];
+            __weak typeof(self) weakSelf = self;
+            self.commentAtmosphereView.sendComment = ^(NSString *text) { [weakSelf.keyboardToolView sendCommentAtmosphereText:text]; };
+            [self addSubview:self.commentAtmosphereView];
         }
+        [self updateChatMenuDisplay];
+        [[PLVRoomDataManager sharedManager] addDelegate:self delegateQueue:dispatch_get_main_queue()];
     }
     return self;
 }
@@ -122,7 +131,25 @@ PLVRoomDataManagerProtocol
     }
     self.welcomView.frame = CGRectMake(-258, CGRectGetMinY(self.messageView.frame)-22-15, 258, 22);
     self.originWelcomViewFrame = self.welcomView.frame;
+    self.commentAtmosphereView.frame = CGRectMake(16, MAX(0, CGRectGetMinY(self.welcomView.frame) - 34), MAX(0, MIN(280, CGRectGetWidth(self.bounds) - 96)), 26);
+    CGFloat bannerBottom = self.commentAtmosphereView ? CGRectGetMinY(self.commentAtmosphereView.frame) - 6 : CGRectGetMinY(self.welcomView.frame) - 6;
+    self.productHotBannerView.frame = CGRectMake(3, MAX(0, bannerBottom - 60), MIN(304, CGRectGetWidth(self.bounds)), 60);
     self.rewardDisplayView.frame = CGRectMake(0, CGRectGetMidY(self.bounds) - 150/2, MIN(PLVScreenWidth, PLVScreenHeight), CGRectGetHeight(self.bounds) - CGRectGetMidY(self.bounds) + 150/2);
+}
+
+- (void)setProductHotBannerView:(PLVProductHotBannerView *)productHotBannerView {
+    if (_productHotBannerView == productHotBannerView) { return; }
+    [_productHotBannerView removeFromSuperview];
+    _productHotBannerView = productHotBannerView;
+    if (productHotBannerView) {
+        [self addSubview:productHotBannerView];
+    }
+    [self setNeedsLayout];
+}
+
+- (BOOL)isHotBannerChatVisible {
+    return ![PLVECUtils sharedUtils].isLandscape && self.enableChat &&
+        self.keyboardToolView.keyboardToolMode == PLVECKeyboardToolModeNormal && !self.messageView.hidden;
 }
 
 #pragma mark - Getter
@@ -257,7 +284,7 @@ PLVRoomDataManagerProtocol
     }
     
     PLVRewardGoodsModel *model = [PLVRewardGoodsModel modelWithSocketObject:modelDict];
-    [self.rewardDisplayManager addGoodsShowWithModel:model goodsNum:num personName:unick];
+    [self.rewardDisplayManager addGoodsShowWithModel:model goodsNum:num personName:unick userLevels:[PLVUserLevel levelsWithValue:PLV_SafeDictionaryForDictKey(modelDict, @"rewardUser")[@"userLevels"]]];
 }
 
 - (void)chatroomManager_loadRewardEnable:(BOOL)rewardEnable payWay:(NSString * _Nullable)payWay rewardModelArray:(NSArray *_Nullable)modelArray pointUnit:(NSString * _Nullable)pointUnit {
@@ -366,7 +393,7 @@ PLVRoomDataManagerProtocol
     
     if (string.length > 0) {
         NSString *welcomeMessage = [self welcomeMessageWithNickName:string];
-        [self showWelcomeWithMessage:welcomeMessage];
+        [self showWelcomeWithMessage:welcomeMessage userLevels:userArray.firstObject.userLevels ?: @[]];
     }
 }
 
@@ -376,7 +403,7 @@ PLVRoomDataManagerProtocol
     return [message contentWithTemplate:effect.joinVisitEffectTip];
 }
 
-- (void)chatroomManager_signInSuccessWithNickname:(NSString *)nickname {
+- (void)chatroomManager_signInSuccessWithNickname:(NSString *)nickname userLevels:(NSArray<PLVUserLevel *> *)userLevels {
     if (![PLVFdUtil checkStringUseable:nickname]) {
         return;
     }
@@ -394,7 +421,7 @@ PLVRoomDataManagerProtocol
     }
     displayName = [self messageEffectDisplayNickName:displayName];
     NSString *message = [self checkinMessageWithNickName:displayName];
-    [self showWelcomeWithMessage:message];
+    [self showWelcomeWithMessage:message userLevels:userLevels];
 }
 
 - (NSString *)checkinMessageWithNickName:(NSString *)nickName {
@@ -403,11 +430,11 @@ PLVRoomDataManagerProtocol
     return [message contentWithTemplate:effect.checkinInteractionEffectTip];
 }
 
-- (void)chatroomManager_productClickEffectMessage:(NSString *)message {
+- (void)chatroomManager_productClickEffectMessage:(NSString *)message userLevels:(NSArray<PLVUserLevel *> *)userLevels {
     if (![PLVFdUtil checkStringUseable:message]) {
         return;
     }
-    [self showWelcomeWithMessage:message];
+    [self showWelcomeWithMessage:message userLevels:userLevels];
 }
 
 - (NSString *)messageEffectDisplayNickName:(NSString *)nickName {
@@ -418,6 +445,10 @@ PLVRoomDataManagerProtocol
 }
 
 - (void)showWelcomeWithMessage:(NSString *)welcomeMessage {
+    [self showWelcomeWithMessage:welcomeMessage userLevels:@[]];
+}
+
+- (void)showWelcomeWithMessage:(NSString *)welcomeMessage userLevels:(NSArray<PLVUserLevel *> *)userLevels {
     if (!self.welcomView.hidden) {
         [self shutdownWelcomView];
     }
@@ -425,7 +456,7 @@ PLVRoomDataManagerProtocol
     self.welcomView.hidden = NO;
     
     CGFloat duration = 2.0;
-    self.welcomView.messageLB.text = welcomeMessage;
+    [self.welcomView setMessage:welcomeMessage userLevels:userLevels];
     [UIView animateWithDuration:1.0 animations:^{
        CGRect newFrame = self.welcomView.frame;
        newFrame.origin.x = 0;
@@ -453,6 +484,7 @@ PLVRoomDataManagerProtocol
     }
     [UIView animateWithDuration:0.1 animations:^{
         self.messageView.frame = messageViewFrame;
+        [self setNeedsLayout];
     }];
 }
 
@@ -486,6 +518,7 @@ PLVRoomDataManagerProtocol
         [self.messageView switchMessageViewType:PLVECChatroomMessageViewTypeAskQuestion];
     }
     self.receiveAQMessageImgView.hidden = YES;
+    [self.productHotBannerView updateVisibility];
 }
 
 #pragma mark - PLVECChatroomMessageViewDelegate
@@ -518,6 +551,10 @@ PLVRoomDataManagerProtocol
         [self.delegate respondsToSelector:@selector(chatroomView_didTapConversionMessage:)]) {
         [self.delegate chatroomView_didTapConversionMessage:payload];
     }
+}
+
+- (void)chatroomManager_additionalUserEffect:(PLVMessageEffectMessage *)message {
+    [self showWelcomeWithMessage:message.content userLevels:message.userLevels];
 }
 
 @end

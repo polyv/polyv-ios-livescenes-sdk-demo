@@ -105,7 +105,8 @@ static CGFloat const kPLVECConversionBottomPadding = 4.0;
     if (!string) {
         return 0;
     }
-    CGSize size = [string boundingRectWithSize:CGSizeMake(labelWidth, MAXFLOAT)
+    // chatLabel 固定单行截断，按单行尺寸计算高度，避免长商品名按多行折行算高导致底部出现大块空白。
+    CGSize size = [string boundingRectWithSize:CGSizeMake(CGFLOAT_MAX, CGFLOAT_MAX)
                                        options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingUsesFontLeading
                                        context:nil].size;
     CGFloat chatLabelHeight = MAX(ceil(size.height), kPLVECConversionLabelMinHeight);

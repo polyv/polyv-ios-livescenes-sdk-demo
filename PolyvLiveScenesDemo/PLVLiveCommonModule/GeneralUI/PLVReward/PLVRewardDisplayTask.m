@@ -73,6 +73,7 @@
     __weak typeof(self) weakSelf = self;
 
     PLVRewardDisplayView * view = [PLVRewardDisplayView displayViewWithModel:self.model goodsNum:self.goodsNum personName:self.personName];
+    [view updateUserLevels:self.userLevels personName:self.personName];
     view.willRemoveBlock = ^{
         if (weakSelf.isExecuting) weakSelf.executing = NO;
         if (!weakSelf.isFinished) weakSelf.finished = YES;

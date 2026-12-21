@@ -18,6 +18,12 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property (nonatomic, weak) id <PLVSALinkMicWindowCellDelegate> delegate;
 
+/// 本机摄像头等比显示时的画布尺寸，CGSizeZero 表示沿用整格渲染。
+@property (nonatomic, assign) CGSize localCameraFitSize;
+
+/// 宫格完整画面模式下，摄像头画面在格子内的留白使用黑底。
+@property (nonatomic, assign) BOOL usesBlackTileBackground;
+
 #pragma mark 方法
 
 /// 设置 cell 数据模型

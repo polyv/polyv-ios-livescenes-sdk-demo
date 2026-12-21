@@ -1,3 +1,4 @@
+#import "PLVUserBadgeRenderer.h"
 //
 //  PLVLCLandscapeMessagePopupView.m
 //  PolyvLiveScenesDemo
@@ -72,6 +73,8 @@ static NSString *kFilterRegularExpression = @"((http[s]{0,1}://)?[a-zA-Z0-9\\.\\
     self = [super init];
     if (self) {
         self.model = model;
+        __weak typeof(self) weakSelf = self;
+        [PLVUserBadgeRenderer observeChangesForView:self refresh:^{ [weakSelf updateWithModel:weakSelf.model]; }];
         
         [self setupUI];
         [self updateWithModel:self.model];
@@ -155,14 +158,13 @@ static NSString *kFilterRegularExpression = @"((http[s]{0,1}://)?[a-zA-Z0-9\\.\\
                                       NSForegroundColorAttributeName: nickNameColor};
     // 昵称文本字符串
     NSString *content = [user getDisplayNickname:[PLVRoomDataManager sharedManager].roomData.menuInfo.hideViewerNicknameEnabled loginUserId:[PLVRoomDataManager sharedManager].roomData.roomUser.viewerId];
-    if (user.actor && [user.actor isKindOfClass:[NSString class]] && user.actor.length > 0) {
-        content = [NSString stringWithFormat:@"%@-%@", user.actor, content];
-    }
     content = [content stringByAppendingString:@"："];
     
     // 获得多属性昵称文本
     NSAttributedString *string = [[NSAttributedString alloc] initWithString:content attributes:nickNameAttDict];
-    return string;
+    NSMutableAttributedString *result = [[PLVUserBadgeRenderer badgesForUser:user dark:YES] mutableCopy];
+    [result appendAttributedString:string];
+    return result;
 }
 
 /// 获取消息多属性文本

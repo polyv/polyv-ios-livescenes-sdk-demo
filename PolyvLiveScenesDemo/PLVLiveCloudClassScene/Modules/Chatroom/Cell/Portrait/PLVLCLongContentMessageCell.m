@@ -70,7 +70,7 @@ static CGFloat kButtonoHeight = 40.0;
     }
     
     CGFloat originX = self.nickLabel.frame.origin.x;
-    CGFloat originY =  self.nickLabel.frame.origin.y + 20;
+    CGFloat originY =  CGRectGetMaxY(self.nickLabel.frame) + 5;
     
     CGFloat xPadding = [[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPad ? 20.0 : 16.0; // 头像左间距，气泡右间距
     CGFloat bubbleXPadding = 12;//textView与bubble的内部左右间距均为12
@@ -121,7 +121,7 @@ static CGFloat kButtonoHeight = 40.0;
     // textView文本与textView的内部不存在左右间距，所以气泡与textView不等宽
     // textView文本与textView的内部已有上下间距8，按钮上部与textView下部会有14pt的重叠
     CGSize bubbleSize = CGSizeMake(self.textView.frame.size.width + bubbleXPadding * 2, self.textView.frame.size.height + kButtonoHeight - 14 + quoteHeight);
-    self.bubbleView.frame = CGRectMake(originX, self.nickLabel.frame.origin.y + 20, bubbleSize.width, bubbleSize.height);
+    self.bubbleView.frame = CGRectMake(originX, CGRectGetMaxY(self.nickLabel.frame) + 5, bubbleSize.width, bubbleSize.height);
     
     // 绘制气泡外部曲线
     CAShapeLayer *maskLayer = [PLVLCMessageCell bubbleLayerWithSize:bubbleSize];
@@ -195,7 +195,7 @@ static CGFloat kButtonoHeight = 40.0;
     }
     
     CGFloat originX = 64.0; // 64 为气泡初始x值
-    CGFloat originY = 28.0; // 64 为气泡初始y值
+    CGFloat originY = 13.0 + [PLVLCMessageCell nicknameHeightWithUser:model.user cellWidth:cellWidth]; // 64 为气泡初始y值
     CGFloat xPadding = [[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPad ? 20.0 : 16.0; // 头像左间距，气泡右间距
     CGFloat bubbleXPadding = 12;//textView与bubble的内部左右间距均为12
     CGFloat maxTextViewWidth = cellWidth - originX - xPadding - bubbleXPadding * 2;

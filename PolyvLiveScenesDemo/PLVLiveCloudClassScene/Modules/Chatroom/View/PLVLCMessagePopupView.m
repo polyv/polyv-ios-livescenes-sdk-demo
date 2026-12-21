@@ -1,3 +1,4 @@
+#import "PLVUserBadgeRenderer.h"
 //
 //  PLVLCMessagePopupView.m
 //  PolyvLiveScenesDemo
@@ -61,13 +62,15 @@ static NSString *kFilterRegularExpression = @"((http[s]{0,1}://)?[a-zA-Z0-9\\.\\
     self.avatarImageView.frame = CGRectMake(26, CGRectGetMaxY(self.sepLine.frame) + 16, 32, 32);
     
     CGFloat nickNameOriginX = CGRectGetMaxX(self.avatarImageView.frame) + 7;
-    self.nickNameLabel.frame = CGRectMake(nickNameOriginX, CGRectGetMinY(self.avatarImageView.frame) + 8, containerWidth - 10 - nickNameOriginX, 16);
+    CGFloat nameWidth = MAX(1, containerWidth - 10 - nickNameOriginX);
+    CGFloat nameHeight = ceil([self.nickNameLabel sizeThatFits:CGSizeMake(nameWidth, CGFLOAT_MAX)].height);
+    self.nickNameLabel.frame = CGRectMake(nickNameOriginX, CGRectGetMinY(self.avatarImageView.frame) + 8, nameWidth, MAX(16, nameHeight));
     
     CGFloat copButtonOriginY = self.containerHeight - 32 - (P_SafeAreaBottomEdgeInsets() > 0 ? P_SafeAreaBottomEdgeInsets() : 10);
     self.copButton.frame = CGRectMake((containerWidth - 120) / 2.0, copButtonOriginY, 120, 32);
     
     CGFloat contentOriginX = CGRectGetMinX(self.avatarImageView.frame);
-    CGFloat contentOriginY = CGRectGetMaxY(self.avatarImageView.frame) + 16;
+    CGFloat contentOriginY = MAX(CGRectGetMaxY(self.avatarImageView.frame), CGRectGetMaxY(self.nickNameLabel.frame)) + 16;
     self.contentTextView.frame = CGRectMake(contentOriginX, contentOriginY, containerWidth - contentOriginX * 2, CGRectGetMinY(self.copButton.frame) - 16 - contentOriginY);
     
     self.gradientLayer.frame = self.contentTextView.frame;
@@ -85,6 +88,8 @@ static NSString *kFilterRegularExpression = @"((http[s]{0,1}://)?[a-zA-Z0-9\\.\\
     self = [super init];
     if (self) {
         self.model = model;
+        __weak typeof(self) weakSelf = self;
+        [PLVUserBadgeRenderer observeChangesForView:self refresh:^{ [weakSelf updateWithModel:weakSelf.model]; }];
         
         [self setupUI];
         [self updateWithModel:self.model];
@@ -196,9 +201,6 @@ static NSString *kFilterRegularExpression = @"((http[s]{0,1}://)?[a-zA-Z0-9\\.\\
     }
     
     NSString *content = [user getDisplayNickname:[PLVRoomDataManager sharedManager].roomData.menuInfo.hideViewerNicknameEnabled loginUserId:[PLVRoomDataManager sharedManager].roomData.roomUser.viewerId];
-    if (user.actor && [user.actor isKindOfClass:[NSString class]] && user.actor.length > 0) {
-        content = [NSString stringWithFormat:@"%@-%@", user.actor, content];
-    }
 
     NSString *colorHexString = [user isUserSpecial] ? @"#78A7ED" : @"#ADADC0";
     NSDictionary *attributeDict = @{
@@ -206,7 +208,9 @@ static NSString *kFilterRegularExpression = @"((http[s]{0,1}://)?[a-zA-Z0-9\\.\\
                                     NSForegroundColorAttributeName:[PLVColorUtil colorFromHexString:colorHexString]
     };
     NSAttributedString *string = [[NSAttributedString alloc] initWithString:content attributes:attributeDict];
-    return string;
+    NSMutableAttributedString *result = [[PLVUserBadgeRenderer badgesForUser:user dark:YES] mutableCopy];
+    [result appendAttributedString:string];
+    return result;
 }
 
 /// 获取消息多属性文本
@@ -311,6 +315,7 @@ static NSString *kFilterRegularExpression = @"((http[s]{0,1}://)?[a-zA-Z0-9\\.\\
 - (UILabel *)nickNameLabel {
     if (!_nickNameLabel) {
         _nickNameLabel = [[UILabel alloc] init];
+        _nickNameLabel.numberOfLines = 0;
     }
     return _nickNameLabel;
 }

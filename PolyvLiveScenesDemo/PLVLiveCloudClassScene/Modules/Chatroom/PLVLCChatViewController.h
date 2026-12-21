@@ -14,7 +14,7 @@
 #import "PLVLCWelfareLotteryWidgetView.h"
 #import "PLVLCLuckyBagWidgetView.h"
 
-@class PLVChatModel;
+@class PLVChatModel, PLVCommentAtmosphereView, PLVProductHotBannerView;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -66,8 +66,13 @@ extern NSString *PLVLCChatroomOpenPipSetNotification;
 @property (nonatomic, weak) id<PLVLCChatViewControllerDelegate> delegate;
 
 @property (nonatomic, weak) UIViewController *liveRoom;
+@property (nonatomic, strong, nullable) PLVProductHotBannerView *productHotBannerView;
 
 @property (nonatomic, assign) BOOL enableReward;
+
+/// The same atmosphere view is hosted by the fullscreen player during landscape playback.
+@property (nonatomic, strong, readonly, nullable) PLVCommentAtmosphereView *commentAtmosphereView;
+- (void)restoreCommentAtmosphereLayout;
 
 /// 点赞悬浮按钮（含点赞数、点赞动画）自定义视图
 @property (nonatomic, strong) PLVLCLikeButtonView *likeButtonView;

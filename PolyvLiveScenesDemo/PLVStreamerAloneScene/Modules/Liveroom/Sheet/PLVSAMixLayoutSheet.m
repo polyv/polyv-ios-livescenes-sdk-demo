@@ -54,7 +54,10 @@
     // 布局副标题
     CGFloat bottomInset = height * (8.0 / 52.0);
     CGFloat subtitleY = CGRectGetMaxY(self.titleLabel.frame);
-    self.subtitleLabel.frame = CGRectMake(titleX, subtitleY, MAX(0, width - titleX), MAX(0, height - subtitleY - bottomInset));
+    self.subtitleLabel.numberOfLines = 2;
+    self.subtitleLabel.adjustsFontSizeToFitWidth = YES;
+    self.subtitleLabel.minimumScaleFactor = 0.7;
+    self.subtitleLabel.frame = CGRectMake(titleX, subtitleY, MAX(0, width - titleX - 6), MAX(0, height - subtitleY - bottomInset));
     
     // 选中图标
     CGFloat selW = width * (14.0 / 158.0);
@@ -107,8 +110,8 @@
             self.layoutIconImageView.image = [PLVSAUtils imageForLiveroomResource:@"plvsa_liveroom_mixLayout_single_btn"];
             break;
         case PLVMixLayoutType_RightList:
-            self.titleLabel.text = PLVLocalizedString(@"右侧列表");
-            self.subtitleLabel.text = PLVLocalizedString(@"右侧平铺演示");
+            self.titleLabel.text = PLVLocalizedString(@"右侧布局");
+            self.subtitleLabel.text = PLVLocalizedString(@"横屏列表，竖屏悬浮");
             self.layoutIconImageView.image = [PLVSAUtils imageForLiveroomResource:@"plvsa_liveroom_mixLayout_rightList_btn"];
             break;
         case PLVMixLayoutType_BottomList:
@@ -403,7 +406,7 @@
 
 - (NSArray *)mixLayoutTypeArray {
     if (!_mixLayoutTypeArray) {
-        _mixLayoutTypeArray = @[@(PLVMixLayoutType_MainSpeaker), @(PLVMixLayoutType_Tile), @(PLVMixLayoutType_Single), @(PLVMixLayoutType_RightList), @(PLVMixLayoutType_BottomList)];
+        _mixLayoutTypeArray = @[@(PLVMixLayoutType_Single), @(PLVMixLayoutType_Tile), @(PLVMixLayoutType_RightList), @(PLVMixLayoutType_MainSpeaker), @(PLVMixLayoutType_BottomList)];
     }
     return _mixLayoutTypeArray;
 }
@@ -413,7 +416,7 @@
         NSMutableArray *muArray = [[NSMutableArray alloc] initWithCapacity:self.mixLayoutTypeArray.count];
         for (int i = 0; i < [self.mixLayoutTypeArray count]; i++) {
             PLVMixLayoutType mixLayoutType = [self.mixLayoutTypeArray[i] integerValue];
-            NSString *string = [PLVRoomData mixLayoutTypeStringWithType:mixLayoutType];
+            NSString *string = mixLayoutType == PLVMixLayoutType_RightList ? PLVLocalizedString(@"右侧布局") : [PLVRoomData mixLayoutTypeStringWithType:mixLayoutType];
             [muArray addObject:string];
         }
         _mixLayoutTypeStringArray = [muArray copy];

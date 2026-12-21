@@ -7,6 +7,7 @@
 //
 
 #import "PLVSALinkMicWindowCell.h"
+#import <AVFoundation/AVFoundation.h>
 
 #import "PLVSAUtils.h"
 #import "PLVMultiLanguageManager.h"
@@ -55,6 +56,28 @@
     return self;
 }
 
+- (void)prepareForReuse {
+    [super prepareForReuse];
+    self.localCameraFitSize = CGSizeZero;
+    self.usesBlackTileBackground = NO;
+    self.backgroundColor = nil;
+}
+
+- (void)setUsesBlackTileBackground:(BOOL)usesBlackTileBackground {
+    if (_usesBlackTileBackground == usesBlackTileBackground) { return; }
+    _usesBlackTileBackground = usesBlackTileBackground;
+    [self setNeedsLayout];
+}
+
+- (void)setLocalCameraFitSize:(CGSize)localCameraFitSize {
+    if (CGSizeEqualToSize(_localCameraFitSize, localCameraFitSize)) { return; }
+    _localCameraFitSize = localCameraFitSize;
+    // Fit 时由 layoutSubviews 居中，整格和全屏仍跟随容器伸缩。
+    self.contentBackgroudView.autoresizingMask = CGSizeEqualToSize(localCameraFitSize, CGSizeZero)
+        ? (UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight) : UIViewAutoresizingNone;
+    [self setNeedsLayout];
+}
+
 - (void)layoutSubviews {
     [super layoutSubviews];
     
@@ -69,7 +92,19 @@
     CGFloat statusBarHeight = [[UIApplication sharedApplication] statusBarFrame].size.height;
     CGFloat statusLabelTopPadding = isFullScreen ? statusBarHeight + 20 : 2;
 
-    self.contentBackgroudView.frame = self.contentView.bounds;
+    // 黑底只覆盖宫格内部，不改变 RTC 视图尺寸、格间缝隙和画布背景。
+    BOOL showsCamera = self.onlineUser.currentCameraShouldShow && !self.onlineUser.currentScreenShareOpen;
+    self.backgroundColor = self.usesBlackTileBackground && showsCamera && !isFullScreen ? UIColor.blackColor : nil;
+    CGRect cameraFrame = self.contentView.bounds;
+    if (!CGRectIsEmpty(cameraFrame) && self.localCameraFitSize.width > 0 && self.localCameraFitSize.height > 0 &&
+        self.onlineUser.localUser && showsCamera) {
+        cameraFrame = AVMakeRectWithAspectRatioInsideRect(self.localCameraFitSize, cameraFrame);
+    }
+    self.contentBackgroudView.frame = cameraFrame;
+    PLVSALinkMicCanvasView *canvasView = self.onlineUser.canvasView;
+    if (canvasView.superview == self.contentBackgroudView) {
+        canvasView.frame = self.contentBackgroudView.bounds;
+    }
     self.micButton.frame = CGRectMake(leftPadding, contentViewHeight - 14 - bottomPadding, 14, 14);
     self.linkMicStatusLabel.frame = CGRectMake(statusLabelLeftPadding, statusLabelTopPadding, 41, 16);
     [self layoutLinkMicStatusLabel];
@@ -99,6 +134,11 @@
 #pragma mark - [ Public Method ]
 
 - (void)setUserModel:(PLVLinkMicOnlineUser *)aOnlineUser hideCanvasViewWhenCameraClose:(BOOL)hide {
+    // 布局切换会按 RTC ID 重新分配 cell，只移除仍属于本 cell 的旧画布。
+    // 不销毁 RTC 视图，也不停止隐藏成员的订阅。
+    if (self.onlineUser != aOnlineUser && self.onlineUser.canvasView.superview == self.contentBackgroudView) {
+        [self.onlineUser.canvasView removeFromSuperview];
+    }
     // 设置数据模型
     self.onlineUser = aOnlineUser;
 
@@ -151,7 +191,9 @@
     // 摄像画面
     [aOnlineUser.canvasView rtcViewShow:aOnlineUser.currentCameraShouldShow];
     aOnlineUser.cameraShouldShowChangedBlock = ^(PLVLinkMicOnlineUser * _Nonnull onlineUser) {
+        if (onlineUser != weakSelf.onlineUser) { return; }
         [onlineUser.canvasView rtcViewShow:onlineUser.currentCameraShouldShow];
+        [weakSelf setNeedsLayout];
         if (hide) {
             if (onlineUser.currentCameraShouldShow) {
                 onlineUser.canvasView.frame = weakSelf.contentBackgroudView.bounds;
@@ -166,12 +208,12 @@
     
     if (hide) {
         if (aOnlineUser.currentCameraShouldShow) {
-            [self.contentBackgroudView addSubview:aOnlineUser.canvasView];
+            if (aOnlineUser.canvasView) { [self.contentBackgroudView addSubview:aOnlineUser.canvasView]; }
         } else {
             [aOnlineUser.canvasView removeFromSuperview];
         }
     } else {
-        [self.contentBackgroudView addSubview:aOnlineUser.canvasView];
+        if (aOnlineUser.canvasView) { [self.contentBackgroudView addSubview:aOnlineUser.canvasView]; }
     }
     
     // 主讲权限更新
@@ -193,7 +235,7 @@
         if ([onlineUser.linkMicUserId isEqualToString:weakSelf.onlineUser.linkMicUserId]) {
             [weakSelf updateScreenShareViewWithOnlineUser:onlineUser];
         }
-        if (!onlineUser.localUser) {
+        if (!onlineUser.localUser && onlineUser == weakSelf.onlineUser) {
             [weakSelf callbackForRemoteUserDidScreenShare:onlineUser];
         }
     } blockKey:self];
@@ -275,6 +317,7 @@
 }
 
 - (void)updateScreenShareViewWithOnlineUser:(PLVLinkMicOnlineUser *)onlineUser {
+    [self setNeedsLayout];
     BOOL localUserScreenShareOpen = onlineUser.localUser ? onlineUser.currentScreenShareOpen : NO;
     self.screenSharingLabel.hidden = !localUserScreenShareOpen;
     self.screenSharingImageView.hidden = !localUserScreenShareOpen;

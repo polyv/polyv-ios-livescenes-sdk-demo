@@ -14,6 +14,8 @@
 #import "PLVECBulletinView.h"
 #import "PLVECCommodityViewController.h"
 #import "PLVCommodityPushSmallCardView.h"
+#import "PLVProductHotBannerView.h"
+#import <PLVModel/PLVModel.h>
 #import "PLVECPlaybackListViewController.h"
 #import "PLVECSubtitleConfigView.h"
 #import <PLVLiveScenesSDK/PLVSocketManager.h>
@@ -145,6 +147,7 @@ PLVECSubtitleConfigViewDelegate
 #pragma mark UI
 
 @property (nonatomic, strong) PLVECLiveRoomInfoView *liveRoomInfoView; // 直播详情视图
+@property (nonatomic, strong) PLVProductHotBannerManager *productHotBannerManager;
 @property (nonatomic, strong) PLVECChatroomView *chatroomView;         // 聊天室视图
 @property (nonatomic, strong) PLVECLikeButtonView *likeButtonView;     // 点赞视图
 @property (nonatomic, strong) PLVECCardPushButtonView *cardPushButtonView; // 卡片推送挂件
@@ -266,6 +269,18 @@ PLVECSubtitleConfigViewDelegate
 - (PLVECChatroomView *)chatroomView {
     if (!_chatroomView) {
         _chatroomView = [[PLVECChatroomView alloc] init];
+        self.productHotBannerManager = [[PLVProductHotBannerManager alloc] initWithRoomData:[PLVRoomDataManager sharedManager].roomData];
+        PLVProductHotBannerView *banner = [[PLVProductHotBannerView alloc] initWithManager:self.productHotBannerManager];
+        _chatroomView.productHotBannerView = banner;
+        __weak typeof(self) weakSelf = self;
+        banner.getChatVisible = ^BOOL { return weakSelf.visiable && [weakSelf.chatroomView isHotBannerChatVisible]; };
+        banner.didSelectProduct = ^(PLVCommodityModel *product) {
+            if ([product.productType isEqualToString:@"position"]) {
+                [weakSelf PLVCommodityPushSmallCardViewDidShowJobDetail:[product plv_modelToJSONObject]];
+            } else if ([weakSelf.delegate respondsToSelector:@selector(homePageView:didClickHotBannerCommodity:)]) {
+                [weakSelf.delegate homePageView:weakSelf didClickHotBannerCommodity:product];
+            }
+        };
         if (self.type == PLVECHomePageType_Live ||
             [PLVRoomDataManager sharedManager].roomData.menuInfo.chatInputDisable) { // 直播一定会显示聊天室，回放只有chatInputDisable为YES时会显示聊天室
             _chatroomView.delegate = self;
@@ -631,6 +646,7 @@ PLVECSubtitleConfigViewDelegate
 #pragma mark - Public
 
 - (void)destroy {
+    [self.productHotBannerManager destroy];
     [self stopLiveCountdownTimer];
     if (self.type == PLVECHomePageType_Live) {
         [[NSNotificationCenter defaultCenter] removeObserver:self name:PLVLCChatroomFunctionGotNotification object:nil];
@@ -1658,8 +1674,11 @@ PLVECSubtitleConfigViewDelegate
     }
 }
 
+- (void)setProductHotBannerPageVisible:(BOOL)visible { [self.productHotBannerManager setPageVisible:visible]; }
+
 - (void)showInScreen:(BOOL)show {
     self.visiable = show;
+    [self.chatroomView.productHotBannerView updateVisibility];
     if (show && _pushView.alpha == 1) {
         [self.pushView reportTrackEvent];
     }

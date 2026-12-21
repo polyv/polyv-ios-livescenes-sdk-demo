@@ -8,10 +8,14 @@
 
 #import <UIKit/UIKit.h>
 #import "PLVLinkMicOnlineUser.h"
+#import <PLVLiveScenesSDK/PLVLiveScenesSDK.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
 @protocol PLVSALinkMicWindowsViewDelegate;
+#if DEBUG
+@class PLVSAMixWalkthrough;
+#endif
 
 @interface PLVSALinkMicWindowsView : UIView
 
@@ -19,6 +23,15 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, weak) id <PLVSALinkMicWindowsViewDelegate> delegate;
 /// 全屏展示视图的容器
 @property (nonatomic, strong, readonly) UIView *fullScreenContentView;
+#if DEBUG
+/// 仅在纯视频讲师调试页挂接本地预览。
+@property (nonatomic, weak, nullable) PLVSAMixWalkthrough *walkthrough;
+#endif
+
+/// 同步纯视频讲师的布局、混流背景和本机摄像头适配方式，收起状态仅保留在本地。
+- (void)applyLayoutResult:(PLVRTCStreamerLayoutResult *)result
+       backgroundImageURL:(nullable NSURL *)backgroundImageURL
+          fitsLocalCamera:(BOOL)fitsLocalCamera;
 
 /// 刷新连麦窗口
 - (void)reloadLinkMicUserWindows;

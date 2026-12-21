@@ -53,7 +53,7 @@
     }
     
     CGFloat originX = self.nickLabel.frame.origin.x;
-    CGFloat originY =  self.nickLabel.frame.origin.y + 20;
+    CGFloat originY =  CGRectGetMaxY(self.nickLabel.frame) + 5;
     
     CGFloat xPadding = [[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPad ? 20.0 : 16.0; // 头像左间距，气泡右间距
     CGFloat bubblePadding =  12;//textView、fileImageView与bubble的内部间距均为12
@@ -187,7 +187,7 @@
         return 0;
     }
     
-    CGFloat originY = 28.0; // 64 为气泡初始y值
+    CGFloat originY = 13.0 + [PLVLCMessageCell nicknameHeightWithUser:model.user cellWidth:cellWidth]; // 64 为气泡初始y值
     CGFloat imageViewHeight = 48;
     
     return originY + 12 + imageViewHeight + 12 + 16;

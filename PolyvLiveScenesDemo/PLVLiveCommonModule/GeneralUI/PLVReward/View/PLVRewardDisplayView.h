@@ -7,6 +7,7 @@
 //
 
 #import <UIKit/UIKit.h>
+#import <PLVLiveScenesSDK/PLVUserLevel.h>
 
 #import "PLVGiveRewardGoodsButton.h"
 
@@ -33,6 +34,8 @@ typedef void (^PLVRewardDisplayViewWillRemovedBlock)(void);
 + (instancetype)displayViewWithModel:(PLVRewardGoodsModel *)model
                             goodsNum:(NSInteger)goodsNum
                           personName:(NSString *)personName;
+
+- (void)updateUserLevels:(NSArray<PLVUserLevel *> *)userLevels personName:(NSString *)personName;
 
 /// 展示数量放大动画
 - (void)showNumAnimation;
